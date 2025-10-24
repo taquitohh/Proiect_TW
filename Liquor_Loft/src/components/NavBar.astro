@@ -102,6 +102,9 @@ function isActive(href: string): boolean {
   .icon-link { display: inline-flex; align-items: center; gap: 0.5rem; }
   .icon { width: 18px; height: 18px; display: inline-block; }
 
+  /* Utility (kept minimal) */
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,1px,1px); border: 0; }
+
   @media (max-width: 768px) {
     .navbar-container { flex-direction: column; gap: 0.5rem; }
     .navbar-left { width: 100%; justify-content: space-between; }
@@ -109,3 +112,5 @@ function isActive(href: string): boolean {
     .nav-link { font-size: 1rem; padding: 0.35rem 0.6rem; }
   }
 </style>
+
+<!-- No theme switcher; single theme is defined globally in Layout. -->

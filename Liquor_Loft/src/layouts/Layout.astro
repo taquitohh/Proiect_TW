@@ -2,10 +2,15 @@
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width" />
+		<!-- <meta name="viewport" content="width=device-width" /> -->
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
+		<!-- <meta name="generator" content={Astro.generator} /> -->
+		<title>Liquor Loft</title>
+
+		<!-- Global font: Poppins (stylish, modern, readable) -->
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 	</head>
 	<body>
 		<slot />
@@ -19,4 +24,25 @@
 		width: 100%;
 		height: 100%;
 	}
+
+	/* Global font */
+	:root {
+	  --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif;
+
+	  /* Theme: plum-rose-gold */
+	  --color-bg: #120914;
+	  --color-surface: #1A0F1F;
+	  --color-text: #F8F2F0;
+	  --color-text-muted: #C7B7B4;
+	  --color-primary: #E6B8A2;
+	  --color-accent: #D98C8C;
+	  --color-border: #2B1B2F;
+	  --color-on-primary: #2A1813;
+	  --shadow-1: 0 2px 4px rgba(0, 0, 0, 0.25);
+	}
+
+	html { font-family: var(--font-sans); }
+	* { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+	body { background-color: var(--color-bg); color: var(--color-text); }
 </style>

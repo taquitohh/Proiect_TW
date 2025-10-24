@@ -3,6 +3,294 @@ import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout>
-	<h1>Log-in</h1>
-  
+	<section class="auth" aria-labelledby="auth-title">
+		<div class="auth__card">
+			<h1 id="auth-title" class="auth__title">Contul tău</h1>
+
+			<div class="auth__tabs" role="tablist" aria-label="Comută între autentificare și creare cont">
+				<button id="tab-login" class="tab is-active" role="tab" aria-selected="true" aria-controls="panel-login">Autentificare</button>
+				<button id="tab-signup" class="tab" role="tab" aria-selected="false" aria-controls="panel-signup">Creează cont</button>
+			</div>
+
+			<div class="auth__panels">
+				<!-- Login panel -->
+				<form id="panel-login" class="form form--login" role="tabpanel" aria-labelledby="tab-login" method="post" action="#" novalidate>
+					<div class="field">
+						<label for="login-email">Email</label>
+						<input id="login-email" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="nume@exemplu.com" />
+						<p class="hint" id="hint-login-email">Folosește adresa ta de email.</p>
+					</div>
+
+					<div class="field">
+						<label for="login-password">Parolă</label>
+						<div class="input-password">
+							<input id="login-password" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••" aria-describedby="hint-login-pass" />
+							<button type="button" class="btn-eye" aria-label="Afișează/ascunde parola" data-eye="login-password">👁</button>
+						</div>
+						<p class="hint" id="hint-login-pass">Minim 6 caractere.</p>
+					</div>
+
+					<div class="actions">
+						<button class="btn btn--primary" type="submit">Autentifică-te</button>
+					</div>
+				</form>
+
+				<!-- Signup panel -->
+				<form id="panel-signup" class="form form--signup is-hidden" role="tabpanel" aria-labelledby="tab-signup" method="post" action="#" novalidate>
+					<div class="grid">
+						<div class="field">
+							<label for="signup-first">Nume</label>
+							<input id="signup-first" name="firstName" type="text" autocomplete="given-name" required placeholder="Popescu" />
+						</div>
+						<div class="field">
+							<label for="signup-last">Prenume</label>
+							<input id="signup-last" name="lastName" type="text" autocomplete="family-name" required placeholder="Maria" />
+						</div>
+					</div>
+
+					<div class="field">
+						<label for="signup-email">Email</label>
+						<input id="signup-email" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="nume@exemplu.com" />
+					</div>
+
+					<div class="field">
+						<label for="signup-password">Parolă</label>
+						<div class="input-password">
+							<input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="6" placeholder="••••••" />
+							<button type="button" class="btn-eye" aria-label="Afișează/ascunde parola" data-eye="signup-password">👁</button>
+						</div>
+					</div>
+
+					<div class="field">
+						<label for="signup-address">Adresă</label>
+						<input id="signup-address" name="address" type="text" autocomplete="street-address" required placeholder="Str. Exemplu nr. 1, București" />
+					</div>
+
+					<div class="actions">
+						<button class="btn btn--primary" type="submit">Creează cont</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</section>
+
+		<script>
+		// Tab switching and password visibility toggles (client-only)
+		document.addEventListener('DOMContentLoaded', () => {
+					const tabLogin = document.getElementById('tab-login');
+					const tabSignup = document.getElementById('tab-signup');
+					const panelLogin = document.getElementById('panel-login');
+					const panelSignup = document.getElementById('panel-signup');
+
+					// Ensure elements exist before wiring behavior
+					if (!(tabLogin && tabSignup && panelLogin && panelSignup)) return;
+
+							function showLogin() {
+								tabLogin!.classList.add('is-active');
+								tabLogin!.setAttribute('aria-selected', 'true');
+								tabSignup!.classList.remove('is-active');
+								tabSignup!.setAttribute('aria-selected', 'false');
+								panelLogin!.classList.remove('is-hidden');
+								panelSignup!.classList.add('is-hidden');
+							}
+
+							function showSignup() {
+								tabLogin!.classList.remove('is-active');
+								tabLogin!.setAttribute('aria-selected', 'false');
+								tabSignup!.classList.add('is-active');
+								tabSignup!.setAttribute('aria-selected', 'true');
+								panelLogin!.classList.add('is-hidden');
+								panelSignup!.classList.remove('is-hidden');
+							}
+
+							tabLogin!.addEventListener('click', showLogin);
+							tabSignup!.addEventListener('click', showSignup);
+
+					// Password visibility toggles
+			document.querySelectorAll('.btn-eye').forEach((btn) => {
+				btn.addEventListener('click', () => {
+					const targetId = btn.getAttribute('data-eye');
+					const input = targetId ? document.getElementById(targetId) : null;
+					if (!input) return;
+					const isPw = input.getAttribute('type') === 'password';
+					input.setAttribute('type', isPw ? 'text' : 'password');
+					btn.classList.toggle('is-on', isPw);
+							btn.setAttribute('aria-pressed', isPw ? 'true' : 'false');
+							const labelShow = 'Afișează parola';
+							const labelHide = 'Ascunde parola';
+							btn.setAttribute('aria-label', isPw ? labelHide : labelShow);
+				});
+			});
+		});
+	</script>
+
+	<style>
+		/* ========== Base ========== */
+		*, *::before, *::after {
+			box-sizing: border-box;
+		}
+		/* ========== Shell ========== */
+			.auth {
+				display: grid;
+				place-items: start center;
+				padding: 3rem 1.25rem;
+			}
+		.auth__card {
+			width: 100%;
+			max-width: 720px;
+			background: color-mix(in oklab, var(--color-surface) 96%, black);
+			border: 1px solid var(--color-border);
+			border-radius: 16px;
+			padding: 2rem;
+			box-shadow: var(--shadow-1);
+		}
+		.auth__title {
+			margin: 0 0 1rem;
+			font-size: 1.5rem;
+		}
+
+		/* ========== Tabs ========== */
+		.auth__tabs {
+			display: flex;
+			gap: 0.5rem;
+			margin-bottom: 1rem;
+		}
+		.tab {
+			appearance: none;
+			background: transparent;
+			color: var(--color-text);
+			border: 1px solid var(--color-border);
+			border-radius: 10px;
+			padding: 0.5rem 0.9rem;
+			cursor: pointer;
+			transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+		}
+		.tab:is(:hover, .is-active) {
+			background: var(--color-primary);
+			color: var(--color-on-primary);
+			border-color: transparent;
+		}
+			.tab:focus-visible {
+				outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+				outline-offset: 2px;
+			}
+
+		/* ========== Panels & Forms ========== */
+		.auth__panels {
+			margin-top: 0.5rem;
+		}
+		.form {
+			display: grid;
+			gap: 1rem;
+		}
+		.grid {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 1rem;
+		}
+		.grid > * {
+			min-width: 0;
+		}
+			.is-hidden {
+				display: none;
+			}
+
+		.field {
+			display: grid;
+			gap: 0.35rem;
+		}
+			label {
+				color: var(--color-text-muted);
+				font-size: 0.95rem;
+			}
+		input[type="text"],
+		input[type="email"],
+		input[type="password"],
+		textarea {
+			width: 100%;
+			background: color-mix(in oklab, var(--color-surface) 92%, black);
+			color: var(--color-text);
+			border: 1px solid var(--color-border);
+			border-radius: 10px;
+			padding: 0.65rem 0.75rem;
+			transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+		}
+			input:focus-visible,
+			textarea:focus-visible {
+				outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+				outline-offset: 2px;
+			}
+			.hint {
+				color: var(--color-text-muted);
+				font-size: 0.85rem;
+				margin: 0;
+			}
+
+			.input-password {
+				position: relative;
+				display: flex;
+				align-items: center;
+			}
+			.input-password input {
+				padding-right: 2.75rem;
+			}
+		.btn-eye {
+			position: absolute;
+			right: 0.5rem;
+			top: 50%;
+			transform: translateY(-50%);
+			width: 2rem;
+			height: 2rem;
+			border-radius: 8px;
+			border: none;
+			background: transparent;
+			color: var(--color-text-muted);
+			display: grid;
+			place-items: center;
+			cursor: pointer;
+		}
+				.btn-eye:is(:hover, .is-on) {
+					background: var(--color-primary);
+					color: var(--color-on-primary);
+				}
+				.btn-eye:focus-visible {
+					outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+					outline-offset: 2px;
+				}
+
+		/* ========== Actions ========== */
+			.actions {
+				display: flex;
+				gap: 0.75rem;
+				justify-content: flex-end;
+			}
+			.btn {
+				border: none;
+				border-radius: 10px;
+				padding: 0.6rem 1rem;
+				cursor: pointer;
+				font-weight: 600;
+			}
+			.btn--primary {
+				background: var(--color-primary);
+				color: var(--color-on-primary);
+			}
+			.btn--primary:hover {
+				filter: brightness(1.05);
+			}
+			.btn--primary:focus-visible {
+				outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+				outline-offset: 2px;
+			}
+
+		/* ========== Responsive ========== */
+		@media (max-width: 600px) {
+			.auth__card {
+				padding: 1.25rem;
+			}
+			.grid {
+				grid-template-columns: 1fr;
+			}
+		}
+	</style>
 </Layout>

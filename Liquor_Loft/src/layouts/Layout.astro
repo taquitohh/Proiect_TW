@@ -68,8 +68,10 @@ import Footer from '../components/Footer.astro';
 		flex-direction: column;
 	}
 
-	/* Main wrapper grows to push footer to the bottom when content is short */
-	#page-content { flex: 1 0 auto; }
+		/* Main wrapper grows to push footer to the bottom when content is short */
+		#page-content {
+			flex: 1 0 auto;
+		}
 
 	/* Global background image */
 	#background {
@@ -85,10 +87,10 @@ import Footer from '../components/Footer.astro';
 	}
 
 	/* 5) Rendering quality */
-	* {
-		-webkit-font-smoothing: antialiased;
-		-moz-osx-font-smoothing: grayscale;
-	}
+		* {
+			-webkit-font-smoothing: antialiased;
+			-moz-osx-font-smoothing: grayscale;
+		}
 </style>
 
 {import.meta.env.DEV && (

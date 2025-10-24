@@ -1,5 +1,6 @@
 ---
 import bg from '../assets/background.svg';
+import Footer from '../components/Footer.astro';
 ---
 
 <!doctype html>
@@ -15,7 +16,10 @@ import bg from '../assets/background.svg';
 	</head>
 	<body>
 		<img id="background" src={bg.src} alt="" fetchpriority="high" />
-		<slot />
+		<main id="page-content">
+			<slot />
+		</main>
+		<Footer />
 	</body>
 </html>
 
@@ -56,7 +60,14 @@ import bg from '../assets/background.svg';
 	body {
 		background-color: var(--color-bg);
 		color: var(--color-text);
+		/* Sticky footer layout */
+		min-height: 100vh;
+		display: flex;
+		flex-direction: column;
 	}
+
+	/* Main wrapper grows to push footer to the bottom when content is short */
+	#page-content { flex: 1 0 auto; }
 
 	/* Global background image */
 	#background {

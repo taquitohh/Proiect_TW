@@ -55,6 +55,7 @@ const year = new Date().getFullYear();
 </footer>
 
 <style>
+	/* ========== Footer shell ========== */
 	.footer {
 		background: color-mix(in oklab, var(--color-surface) 92%, black);
 		color: var(--color-text);
@@ -62,6 +63,7 @@ const year = new Date().getFullYear();
 		margin-top: 4rem;
 	}
 
+	/* ========== Layout ========== */
 	.footer__inner {
 		max-width: 1200px;
 		margin: 0 auto;
@@ -71,31 +73,103 @@ const year = new Date().getFullYear();
 		gap: 2rem;
 	}
 
-	.brand { color: var(--color-text); font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+	.footer__nav ul,
+	.footer__contact ul {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	/* ========== Brand ========== */
+	.brand {
+		color: var(--color-text);
+		font-weight: 700;
+		font-size: 1.25rem;
+		text-decoration: none;
+	}
 	.brand:hover { color: var(--color-primary); }
-	.tagline { color: var(--color-text-muted); margin: 0.5rem 0 0; line-height: 1.6; }
+	.tagline {
+		color: var(--color-text-muted);
+		margin: 0.5rem 0 0;
+		line-height: 1.6;
+	}
 
-	.footer__title { font-size: 0.95rem; color: var(--color-text-muted); letter-spacing: .4px; margin: 0 0 .75rem; text-transform: uppercase; }
-	.footer__nav ul, .footer__contact ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+	/* ========== Section titles ========== */
+	.footer__title {
+		font-size: 0.95rem;
+		color: var(--color-text-muted);
+		letter-spacing: 0.4px;
+		margin: 0 0 0.75rem;
+		text-transform: uppercase;
+	}
 
-		.footer a { color: var(--color-text); text-decoration: none; transition: color .2s ease, background-color .2s ease, box-shadow .2s ease; }
-		.footer a:hover { color: var(--color-on-primary); background: var(--color-primary); border-radius: 6px; box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 35%, transparent); }
+	/* ========== Links (no layout shift) ========== */
+	.footer a {
+		color: var(--color-text);
+		text-decoration: none;
+		transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+		border-radius: 6px; /* keeps hit area consistent */
+	}
+	.footer a:hover {
+		color: var(--color-on-primary);
+		background: var(--color-primary);
+		box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 35%, transparent);
+	}
+	.footer a:focus-visible {
+		outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+		outline-offset: 2px;
+	}
 
-	.social { display: flex; gap: .75rem; }
-	.social__link { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); }
-	.social__link:hover { background: var(--color-primary); color: var(--color-on-primary); border-color: transparent; }
+	/* ========== Social ========== */
+	.social { display: flex; gap: 0.75rem; }
+	.social__link {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		color: var(--color-text);
+	}
+	.social__link:hover {
+		background: var(--color-primary);
+		color: var(--color-on-primary);
+		border-color: transparent;
+	}
 	.icon { width: 18px; height: 18px; }
 
-	.footer__bottom { border-top: 1px solid var(--color-border); padding: 1rem 2rem; display: flex; gap: 1rem; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; color: var(--color-text-muted); }
-	.legal { list-style: none; display: flex; gap: 1rem; margin: 0; padding: 0; }
-		.legal a { color: var(--color-text-muted); }
-		.legal a:hover { color: var(--color-on-primary); background: var(--color-primary); border-radius: 6px; }
+	/* ========== Bottom bar ========== */
+	.footer__bottom {
+		border-top: 1px solid var(--color-border);
+		padding: 1rem 2rem;
+		display: flex;
+		gap: 1rem;
+		align-items: center;
+		justify-content: space-between;
+		max-width: 1200px;
+		margin: 0 auto;
+		color: var(--color-text-muted);
+	}
+	.legal {
+		list-style: none;
+		display: flex;
+		gap: 1rem;
+		margin: 0;
+		padding: 0;
+	}
+	.legal a { color: var(--color-text-muted); }
+	.legal a:hover { color: var(--color-on-primary); background: var(--color-primary); }
+	.legal a:focus-visible { outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%); outline-offset: 2px; }
 
+	/* ========== Responsive ========== */
 	@media (max-width: 900px) {
 		.footer__inner { grid-template-columns: 1fr 1fr; }
 	}
 	@media (max-width: 600px) {
 		.footer__inner { grid-template-columns: 1fr; padding: 2rem 1.25rem; }
-		.footer__bottom { flex-direction: column; align-items: flex-start; padding: 1rem 1.25rem; gap: .5rem; }
+		.footer__bottom { flex-direction: column; align-items: flex-start; padding: 1rem 1.25rem; gap: 0.5rem; }
 	}
 </style>

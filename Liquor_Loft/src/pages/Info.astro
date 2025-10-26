@@ -3,6 +3,245 @@ import Layout from '../layouts/Layout.astro';
 ---
 
 <Layout>
-	<h1>Info</h1>
+	<section class="info" aria-labelledby="info-title">
+		<div class="info__container">
+			<header class="info__header">
+				<h1 id="info-title" class="info__title">Despre Liquor Loft</h1>
+				<p class="info__tagline">Selecții atent alese de băuturi fine și cocktailuri signature — livrate cu stil.</p>
+			</header>
+
+			<div class="info__grid">
+				<article class="info__about">
+					<h2 class="section-title">Cine suntem</h2>
+					<p>
+						Liquor Loft este un magazin exclusiv online. Nu avem locație fizică; ne concentrăm pe
+						experiența digitală, ambalaj premium și livrare rapidă. Produsele sunt selecționate
+						pe criterii de calitate, rafinament și pairing pentru cocktailuri moderne.
+					</p>
+					<h3 class="section-title">Ce găsești pe site</h3>
+					<p>
+						Site‑ul conține un magazin online cu băuturi alcoolice — de la whisky, gin și rom
+						până la vinuri și lichioruri — atent curate pentru a acoperi atât clasicele, cât și
+						noutățile de pe scenă. Fiecare produs este însoțit de descrieri clare și recomandări
+						de servire, pentru o alegere informată.
+					</p>
+					<p>
+						În plus, pregătim o secțiune dedicată rețetelor de cocktailuri rafinate, cu prezentare
+						vizuală pas cu pas și evidențierea exactă a produselor necesare din cadrul magazinului.
+						Ținta noastră este să‑ți oferim experiența completă: rețetă, tehnică și ingredientele
+						potrivite, într‑un singur loc.
+					</p>
+					<p class="muted">18+ Consumați responsabil.</p>
+				</article>
+
+				<aside class="info__contact" aria-labelledby="contact-title">
+					<h2 id="contact-title" class="section-title">Contact</h2>
+					<ul class="contact-list">
+						<li>
+							<span class="label">Email</span>
+							<a href="mailto:contact@liquorloft.com" rel="nofollow">contact@liquorloft.com</a>
+						</li>
+						<li>
+							<span class="label">Telefon</span>
+							<a href="tel:+40123456789" rel="nofollow">+40 7** *** ***</a>
+						</li>
+						<li>
+							<span class="label">Program</span>
+							<span>Lun–Sâm: 12:00–23:00</span>
+						</li>
+					</ul>
+
+					<div class="social" aria-label="Rețele sociale">
+						<a href="#" aria-label="Instagram" class="social__dot" rel="nofollow noopener">
+							<svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path fill="currentColor" d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7m5 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12m0 2.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6M18.5 6.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"/></svg>
+						</a>
+						<a href="#" aria-label="Facebook" class="social__dot" rel="nofollow noopener">
+							<svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path fill="currentColor" d="M22 12.06A10 10 0 1 0 10.25 21.9v-6.93H7.69v-2.9h2.56V9.76c0-2.53 1.5-3.94 3.8-3.94 1.1 0 2.24.2 2.24.2v2.47H15.3c-1.26 0-1.66.79-1.66 1.6v1.93h2.83l-.45 2.9h-2.38v6.93A10 10 0 0 0 22 12.06Z"/></svg>
+						</a>
+						<a href="#" aria-label="X" class="social__dot" rel="nofollow noopener">
+							<svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path fill="currentColor" d="M17.53 3H20l-5.45 6.23L21 21h-6.2l-4.84-6.34L4.3 21H2l5.82-6.66L3 3h6.3l4.4 5.86L17.53 3Zm-2.17 16h1.2L8.74 5h-1.2l7.82 14Z"/></svg>
+						</a>
+					</div>
+				</aside>
+			</div>
+		</div>
+	</section>
   
 </Layout>
+
+<style>
+	/* ========== Shell ========== */
+	.info {
+		padding: 3rem 1.25rem;
+	}
+	.info__container {
+		max-width: 1100px;
+		margin: 0 auto;
+		background: color-mix(in oklab, var(--color-surface) 96%, black);
+		border: 1px solid var(--color-border);
+		border-radius: 16px;
+		padding: 2rem;
+		box-shadow: var(--shadow-1);
+	}
+
+	/* ========== Header ========== */
+	.info__header {
+		margin-bottom: 1.25rem;
+	}
+	.info__title {
+		margin: 0 0 0.35rem;
+		font-size: 1.6rem;
+	}
+	.info__tagline {
+		margin: 0;
+		color: var(--color-text-muted);
+	}
+
+	/* ========== Layout ========== */
+	.info__grid {
+		display: grid;
+		grid-template-columns: 2fr 1fr;
+		gap: 1.5rem;
+	}
+	.section-title {
+		font-size: 1rem;
+		letter-spacing: 0.4px;
+		text-transform: uppercase;
+		color: var(--color-text-muted);
+		margin: 0 0 0.75rem;
+	}
+
+	/* ========== About ========== */
+	.info__about {
+		display: grid;
+		gap: 0.75rem;
+	}
+	.info__about p {
+		margin: 0;
+		line-height: 1.7;
+	}
+	.info__about .muted {
+		color: var(--color-text-muted);
+	}
+
+	/* ========== Contact ========== */
+	.info__contact {
+		background: color-mix(in oklab, var(--color-surface) 94%, black);
+		border: 1px solid var(--color-border);
+		border-radius: 12px;
+		padding: 1rem;
+		display: grid;
+		gap: 0.75rem;
+		align-content: start;
+	}
+	.contact-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0.5rem;
+	}
+	.contact-list li {
+		display: grid;
+		grid-template-columns: 90px 1fr;
+		gap: 0.5rem;
+		align-items: baseline;
+	}
+	.contact-list .label {
+		color: var(--color-text-muted);
+	}
+	.contact-list a {
+		color: var(--color-text);
+		text-decoration: none;
+		border-radius: 6px;
+		transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+	}
+	.contact-list a:hover {
+		color: var(--color-on-primary);
+		background: var(--color-primary);
+		box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 35%, transparent);
+	}
+	.contact-list a:focus-visible {
+		outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+		outline-offset: 2px;
+	}
+
+	/* ========== Social dots ========== */
+		.social {
+			display: flex;
+			gap: 0.75rem;
+			margin-top: 0.75rem;
+			justify-content: center;
+			align-items: center;
+		}
+	.social__dot {
+			width: 56px;
+			height: 56px;
+		border-radius: 9999px;
+		display: grid;
+		place-items: center;
+		color: var(--color-text);
+		border: 1px solid var(--color-border);
+		background: color-mix(in oklab, var(--color-surface) 92%, black);
+		text-decoration: none;
+			position: relative;
+			will-change: transform, box-shadow;
+			transform: translateZ(0);
+			transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease,
+									transform 260ms cubic-bezier(.2,.7,.2,1), box-shadow 300ms ease;
+			/* ensure gradient is perfectly circular and clips to the round shape */
+			overflow: hidden;
+			background-clip: padding-box;
+			-webkit-mask-image: -webkit-radial-gradient(white, black);
+			mask-image: radial-gradient(circle, #000 99%, transparent 100%);
+			backface-visibility: hidden;
+	}
+			.social__dot:hover {
+				/* Burgundy-only gradient, no bright accent to avoid light spots at edges */
+				background: radial-gradient(
+					120% 120% at 30% 30%,
+					var(--color-primary) 0%,
+					color-mix(in oklab, var(--color-primary) 85%, black) 45%,
+					color-mix(in oklab, var(--color-primary) 60%, black) 100%
+				);
+				color: var(--color-on-primary);
+				border-color: transparent;
+				transform: translateY(-2px) scale(1.06);
+				box-shadow: 0 10px 24px color-mix(in oklab, var(--color-primary) 25%, black);
+			}
+		.social__dot:focus-visible {
+			outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+			outline-offset: 3px;
+		}
+  
+	.icon {
+			width: 22px;
+			height: 22px;
+	}
+
+		@media (prefers-reduced-motion: reduce) {
+			.social__dot,
+			.social__dot::after {
+				transition: none;
+			}
+			.social__dot:hover {
+				transform: none;
+				box-shadow: none;
+			}
+		}
+
+	/* ========== Responsive ========== */
+	@media (max-width: 820px) {
+		.info__grid {
+			grid-template-columns: 1fr;
+		}
+	}
+	@media (max-width: 520px) {
+		.info {
+			padding: 2rem 1rem;
+		}
+		.info__container {
+			padding: 1.25rem;
+		}
+	}
+</style>

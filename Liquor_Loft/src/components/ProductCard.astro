@@ -1,0 +1,154 @@
+---
+export interface Product {
+  id: number;
+  name: string;
+  category: string;
+  size: string;
+  abv?: string;
+  price: string;
+  badge?: string;
+}
+export interface Props {
+  product: Product;
+}
+const { product: p } = Astro.props;
+---
+
+<article class="card" tabindex="0">
+  {p.badge && <span class="badge">{p.badge}</span>}
+  <div class="card__media" aria-hidden="true">
+    <div class="bottle">
+      <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+        <path fill="currentColor" d="M10 2h4v2h1a1 1 0 0 1 1 1v3a2 2 0 0 1-.59 1.41L14 11v9a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2v-9l-1.41-1.59A2 2 0 0 1 8 8V5a1 1 0 0 1 1-1h1V2Z"/>
+      </svg>
+    </div>
+  </div>
+  <div class="card__body">
+    <h3 class="card__title">{p.name}</h3>
+    <p class="card__meta">{p.category} • {p.size}{p.abv ? ` • ${p.abv}` : ''}</p>
+    <div class="card__footer">
+      <span class="price">{p.price}</span>
+      <div class="actions">
+        <button class="btn btn--ghost" type="button" aria-label={`Vezi detalii pentru ${p.name}`}>Detalii</button>
+        <button class="btn btn--primary" type="button" aria-label={`Adaugă ${p.name} în coș`}>Adaugă</button>
+      </div>
+    </div>
+  </div>
+</article>
+
+<style>
+  /* ========== Card ========== */
+  .card {
+    position: relative;
+    background: color-mix(in oklab, var(--color-surface) 96%, black);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-1);
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    outline: none;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--color-primary) 40%, var(--color-border));
+    box-shadow: 0 10px 20px rgba(0,0,0,.35);
+  }
+  .card:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+    outline-offset: 2px;
+  }
+
+  .badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 9999px;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border: 1px solid color-mix(in oklab, var(--color-primary) 60%, black);
+  }
+
+  .card__media {
+    aspect-ratio: 4 / 5;
+    position: relative;
+    background: radial-gradient(120% 120% at 30% 30%,
+      color-mix(in oklab, var(--color-primary) 35%, black) 0%,
+      color-mix(in oklab, var(--color-surface) 85%, black) 60%,
+      var(--color-surface) 100%);
+  }
+  .bottle {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: color-mix(in oklab, var(--color-text) 80%, black);
+  }
+  .icon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .card__body {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.9rem 0.9rem 1rem;
+  }
+  .card__title {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .card__meta {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+  }
+  .card__footer {
+    margin-top: 0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .price {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .btn {
+    border-radius: 10px;
+    padding: 0.45rem 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    background: color-mix(in oklab, var(--color-surface) 92%, black);
+    color: var(--color-text);
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .btn:hover {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: transparent;
+  }
+  .btn--primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: transparent;
+  }
+  .btn--primary:hover {
+    filter: brightness(1.05);
+  }
+  .btn--ghost {
+    background: transparent;
+  }
+  .btn:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+    outline-offset: 2px;
+  }
+</style>

@@ -1,8 +1,85 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import ProductCard from '../components/ProductCard.astro';
+
+type Product = {
+	id: number;
+	name: string;
+	category: string;
+	size: string; // e.g., 700ml
+	abv?: string; // e.g., 40%
+	price: string; // formatted for now
+	badge?: string; // e.g., "Nou", "Limitat"
+};
+
+const products: Product[] = [
+	{ id: 1, name: 'Bourbon Reserve', category: 'Whisky', size: '700 ml', abv: '45%', price: '179,00 RON', badge: 'Nou' },
+	{ id: 2, name: 'Botanical Dry', category: 'Gin', size: '700 ml', abv: '41%', price: '129,00 RON' },
+	{ id: 3, name: 'Caribbean Añejo', category: 'Rom', size: '700 ml', abv: '40%', price: '149,00 RON' },
+	{ id: 4, name: 'Rosso Vermouth', category: 'Vermouth', size: '750 ml', abv: '16%', price: '59,00 RON' },
+	{ id: 5, name: 'Prosecco Brut', category: 'Spumant', size: '750 ml', abv: '11%', price: '55,00 RON' },
+	{ id: 6, name: 'Amaro Herbes', category: 'Lichior', size: '700 ml', abv: '30%', price: '89,00 RON', badge: 'Limitat' },
+	{ id: 7, name: 'Reposado Selecto', category: 'Tequila', size: '700 ml', abv: '38%', price: '169,00 RON' },
+	{ id: 8, name: 'Pinot Noir', category: 'Vin roșu', size: '750 ml', abv: '13%', price: '79,00 RON' },
+];
 ---
 
 <Layout>
-	<h1>Store</h1>
-  
+	<section class="store" aria-labelledby="store-title">
+		<div class="store__container">
+			<header class="store__header">
+				<h1 id="store-title" class="store__title">Magazin</h1>
+				<p class="store__tagline">Selecții rafinate pentru barul tău de acasă. Livrare rapidă. Exclusiv online.</p>
+			</header>
+
+					<div class="grid">
+						{products.map((p) => (
+							<ProductCard product={p} />
+						))}
+					</div>
+		</div>
+	</section>
 </Layout>
+
+<style>
+	/* ========== Shell ========== */
+	.store {
+		padding: 3rem 1.25rem;
+	}
+	.store__container {
+		max-width: 1200px;
+		margin: 0 auto;
+	}
+	.store__header {
+		margin-bottom: 1.25rem;
+	}
+	.store__title {
+		margin: 0 0 0.35rem;
+		font-size: 1.6rem;
+	}
+	.store__tagline {
+		margin: 0;
+		color: var(--color-text-muted);
+	}
+
+	/* ========== Grid ========== */
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+		gap: 1.25rem;
+	}
+
+		/* Card styles moved into ProductCard component */
+
+	/* ========== Responsive tweaks ========== */
+	@media (max-width: 540px) {
+		.grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (max-width: 400px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

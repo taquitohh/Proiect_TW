@@ -1,0 +1,65 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import products from '../../data/products';
+const { id } = Astro.params;
+const pid = Number(id);
+const product = products.find((p) => p.id === pid);
+---
+
+<Layout>
+  <main class="product-page">
+    <div class="container">
+      {product ? (
+        <article class="product">
+          <a class="back" href="/Store">← Înapoi la Magazin</a>
+          <div class="media">
+            <svg viewBox="0 0 400 260" aria-hidden="true" focusable="false">
+              <rect width="100%" height="100%" rx="8" fill="url(#g)" />
+              <defs>
+                <linearGradient id="g" x1="0" x2="1">
+                  <stop offset="0" stop-color="rgba(128,24,45,0.12)" />
+                  <stop offset="1" stop-color="rgba(196,140,69,0.08)" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="meta">
+            {product.badge && <span class="badge">{product.badge}</span>}
+            <h1 class="title">{product.name}</h1>
+            <p class="sub">{product.category} • {product.size}{product.abv ? ` • ${product.abv}` : ''}</p>
+            <p class="desc">{product.description}</p>
+            <div class="buy">
+              <div class="price">{product.price}</div>
+              <button class="btn btn--primary" type="button" aria-label={`Adaugă ${product.name} în coș`}>Adaugă în coș</button>
+            </div>
+          </div>
+        </article>
+      ) : (
+        <section class="notfound">
+          <h1>Produs inexistent</h1>
+          <p>Ne pare rău, produsul căutat nu există sau a fost mutat. <a href="/Store">Înapoi la Magazin</a>.</p>
+        </section>
+      )}
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .product-page { padding: 2.25rem 1.25rem; }
+  .container { max-width: 1000px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 1rem; color: var(--color-primary); text-decoration: none; }
+  .product { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+  .media { min-height: 260px; border-radius: 8px; overflow: hidden; }
+  .media svg { width: 100%; height: 100%; display: block; }
+  .meta { padding: 0.25rem 0; }
+  .badge { display: inline-block; background: var(--color-accent); color: var(--color-on-primary); padding: 0.25rem 0.5rem; border-radius: 999px; font-size: 0.8rem; }
+  .title { margin: 0.5rem 0 0.25rem; font-size: 1.5rem; }
+  .sub { margin: 0 0 0.75rem; color: var(--color-text-muted); }
+  .desc { margin: 0 0 1rem; line-height: 1.45; }
+  .buy { display:flex; gap:1rem; align-items:center; }
+  .price { font-weight:700; font-size:1.15rem; }
+  @media (max-width: 800px) {
+    .product { grid-template-columns: 1fr; }
+    .media { height: 220px; }
+  }
+</style>

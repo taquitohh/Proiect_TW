@@ -1,27 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ProductCard from '../components/ProductCard.astro';
-
-type Product = {
-	id: number;
-	name: string;
-	category: string;
-	size: string; // e.g., 700ml
-	abv?: string; // e.g., 40%
-	price: string; // formatted for now
-	badge?: string; // e.g., "Nou", "Limitat"
-};
-
-const products: Product[] = [
-	{ id: 1, name: 'Bourbon Reserve', category: 'Whisky', size: '700 ml', abv: '45%', price: '179,00 RON', badge: 'Nou' },
-	{ id: 2, name: 'Botanical Dry', category: 'Gin', size: '700 ml', abv: '41%', price: '129,00 RON' },
-	{ id: 3, name: 'Caribbean Añejo', category: 'Rom', size: '700 ml', abv: '40%', price: '149,00 RON' },
-	{ id: 4, name: 'Rosso Vermouth', category: 'Vermouth', size: '750 ml', abv: '16%', price: '59,00 RON' },
-	{ id: 5, name: 'Prosecco Brut', category: 'Spumant', size: '750 ml', abv: '11%', price: '55,00 RON' },
-	{ id: 6, name: 'Amaro Herbes', category: 'Lichior', size: '700 ml', abv: '30%', price: '89,00 RON', badge: 'Limitat' },
-	{ id: 7, name: 'Reposado Selecto', category: 'Tequila', size: '700 ml', abv: '38%', price: '169,00 RON' },
-	{ id: 8, name: 'Pinot Noir', category: 'Vin roșu', size: '750 ml', abv: '13%', price: '79,00 RON' },
-];
+import products from '../data/products';
 ---
 
 <Layout>

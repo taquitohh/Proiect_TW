@@ -14,24 +14,25 @@ export interface Props {
 const { product: p } = Astro.props;
 ---
 
-<article class="card" tabindex="0">
+<article class="card">
   {p.badge && <span class="badge">{p.badge}</span>}
-  <div class="card__media" aria-hidden="true">
-    <div class="bottle">
-      <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
-        <path fill="currentColor" d="M10 2h4v2h1a1 1 0 0 1 1 1v3a2 2 0 0 1-.59 1.41L14 11v9a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2v-9l-1.41-1.59A2 2 0 0 1 8 8V5a1 1 0 0 1 1-1h1V2Z"/>
-      </svg>
-    </div>
-  </div>
-  <div class="card__body">
-    <h3 class="card__title">{p.name}</h3>
-    <p class="card__meta">{p.category} • {p.size}{p.abv ? ` • ${p.abv}` : ''}</p>
-    <div class="card__footer">
-      <span class="price">{p.price}</span>
-      <div class="actions">
-        <button class="btn btn--ghost" type="button" aria-label={`Vezi detalii pentru ${p.name}`}>Detalii</button>
-        <button class="btn btn--primary" type="button" aria-label={`Adaugă ${p.name} în coș`}>Adaugă</button>
+  <a class="card__link" href={`/Store/${p.id}`} aria-label={`Vezi ${p.name}`}>
+    <div class="card__media" aria-hidden="true">
+      <div class="bottle">
+        <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+          <path fill="currentColor" d="M10 2h4v2h1a1 1 0 0 1 1 1v3a2 2 0 0 1-.59 1.41L14 11v9a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2v-9l-1.41-1.59A2 2 0 0 1 8 8V5a1 1 0 0 1 1-1h1V2Z"/>
+        </svg>
       </div>
+    </div>
+    <div class="card__body">
+      <h3 class="card__title">{p.name}</h3>
+      <p class="card__meta">{p.category} • {p.size}{p.abv ? ` • ${p.abv}` : ''}</p>
+    </div>
+  </a>
+  <div class="card__footer">
+    <span class="price">{p.price}</span>
+    <div class="actions">
+      <button class="btn btn--primary" type="button" aria-label={`Adaugă ${p.name} în coș`}>Adaugă</button>
     </div>
   </div>
 </article>
@@ -53,9 +54,15 @@ const { product: p } = Astro.props;
     border-color: color-mix(in oklab, var(--color-primary) 40%, var(--color-border));
     box-shadow: 0 10px 20px rgba(0,0,0,.35);
   }
-  .card:focus-visible {
+  .card__link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+  .card__link:focus-visible {
     outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
     outline-offset: 2px;
+    border-radius: 12px;
   }
 
   .badge {

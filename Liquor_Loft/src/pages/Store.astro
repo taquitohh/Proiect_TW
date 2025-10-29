@@ -24,10 +24,10 @@ import products from '../data/products';
 <style>
 	/* ========== Shell ========== */
 	.store {
-			padding: 3rem 2.5rem;
+		padding: 3rem 1.25rem;
 	}
 	.store__container {
-			max-width: 1400px;
+		max-width: 1200px;
 		margin: 0 auto;
 	}
 	.store__header {
@@ -45,26 +45,21 @@ import products from '../data/products';
 	/* ========== Grid ========== */
 	.grid {
 		display: grid;
-		/* show 5 products per row on wide screens, fallbacks handled by media queries */
-		grid-template-columns: repeat(5, minmax(0, 1fr));
-		gap: 1.5rem;
-		width: 100%;
+		grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+		gap: 1.25rem;
 	}
 
 		/* Card styles moved into ProductCard component */
 
 	/* ========== Responsive tweaks ========== */
-	/* Responsive: 4 cols, 3 cols, 2 cols, 1 col */
-	@media (max-width: 1200px) {
-		.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	@media (max-width: 540px) {
+		.grid {
+			grid-template-columns: 1fr 1fr;
+		}
 	}
-	@media (max-width: 960px) {
-		.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-	}
-	@media (max-width: 640px) {
-		.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	}
-	@media (max-width: 420px) {
-		.grid { grid-template-columns: 1fr; }
+	@media (max-width: 400px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
 	}
 </style>

@@ -23,21 +23,11 @@ function isActive(href: string): boolean {
     </div>
     <ul class="navbar-right">
       <li>
-        <a class="nav-link icon-link" href="/Favorites">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 6 4 4 6.5 4c1.54 0 3.04.99 3.57 2.36h.87C13.46 4.99 14.96 4 16.5 4 19 4 21 6 21 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-          </svg>
-          <span>Favorite</span>
-          <span id="nav-fav-count" class="fav-count" aria-live="polite" aria-atomic="true"></span>
-        </a>
-      </li>
-      <li>
         <a class="nav-link icon-link" href="/Cart">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4m10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4M7.2 14h9.9a2 2 0 0 0 1.9-1.4l2.3-7A1 1 0 0 0 20.4 4H6.3l-.4-2H2v2h2l2.6 11.2A3 3 0 0 0 9.5 17H19v-2H9.5a1 1 0 0 1-1-.8z"/>
           </svg>
-          <span>Cart</span>
-          <span id="nav-cart-count" class="cart-count" aria-live="polite" aria-atomic="true"></span>
+          Cart
         </a>
       </li>
       <li>
@@ -153,39 +143,6 @@ function isActive(href: string): boolean {
     border: 0;
   }
 
-  .cart-count {
-    display: inline-block;
-    min-width: 22px;
-    height: 22px;
-    line-height: 22px;
-    text-align: center;
-    border-radius: 12px;
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    font-weight: 700;
-    padding: 0 6px;
-    margin-left: 8px;
-    font-size: 0.85rem;
-  }
-  /* hide when empty to avoid showing a zero badge */
-  .cart-count:empty { display: none; }
-
-  .fav-count {
-    display: inline-block;
-    min-width: 18px;
-    height: 18px;
-    line-height: 18px;
-    text-align: center;
-    border-radius: 10px;
-    background: color-mix(in oklab, var(--color-primary) 60%, black 10%);
-    color: var(--color-on-primary);
-    font-weight: 700;
-    padding: 0 6px;
-    margin-left: 8px;
-    font-size: 0.75rem;
-  }
-  .fav-count:empty { display: none; }
-
   /* ========== Responsive ========== */
   @media (max-width: 768px) {
     .navbar-container {
@@ -209,30 +166,3 @@ function isActive(href: string): boolean {
 </style>
 
 <!-- No theme switcher; single theme is defined globally in Layout. -->
-<script type="module">
-    import('/js/cart.js').then((m) => {
-    const countEl = document.getElementById('nav-cart-count');
-    if (!countEl) return;
-    function setCount() {
-      const n = Number(m.getCount() || 0);
-      // show badge only when there's at least one item
-      countEl.textContent = n > 0 ? String(n) : '';
-    }
-    // init
-    setCount();
-    // update when cart changes
-    window.addEventListener('cart-updated', () => setCount());
-  }).catch((err) => console.error('Failed to load cart module', err));
-</script>
-<script type="module">
-  import('/js/favs.js').then((m) => {
-    const favEl = document.getElementById('nav-fav-count');
-    if (!favEl) return;
-    function setFav() {
-      const n = Number(m.getCount() || 0);
-      favEl.textContent = n > 0 ? String(n) : '';
-    }
-    setFav();
-    window.addEventListener('favs-updated', () => setFav());
-  }).catch((err) => console.error('Failed to load favs module', err));
-</script>

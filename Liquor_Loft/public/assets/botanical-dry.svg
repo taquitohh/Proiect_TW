@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1">
+      <stop offset="0" stop-color="#123a2b"/>
+      <stop offset="1" stop-color="#2b7a5a"/>
+    </linearGradient>
+    <style>
+      .bg{fill:url(#g)}
+      .label{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; fill:#fff; font-size:48px; font-weight:700}
+      .sub{font-size:28px; fill:#dff3ea}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="1600" rx="24"/>
+  <text x="80" y="180" class="label">Botanical Dry</text>
+  <text x="80" y="230" class="sub">Gin • 700 ml • 41%</text>
+</svg>

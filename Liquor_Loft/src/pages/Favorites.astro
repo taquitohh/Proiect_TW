@@ -1,0 +1,50 @@
+---
+import Layout from '../layouts/Layout.astro';
+import products from '../data/products';
+---
+
+<Layout>
+  <main class="fav-page">
+    <div class="container">
+      <h1>Favorite</h1>
+      <div id="fav-root">Se încarcă favorite...</div>
+    </div>
+  </main>
+
+  <script id="products-data" type="application/json">{JSON.stringify(products)}</script>
+  <script type="module">
+    const PRODUCTS = JSON.parse(document.getElementById('products-data').textContent);
+    import('/js/favs.js').then((favs) => {
+      const root = document.getElementById('fav-root');
+      function render() {
+        const favIds = favs.getFavs();
+        if (!favIds.length) {
+          root.innerHTML = `<p>Nu ai produse favorite. <a href="/Store">Vezi magazinul</a>.</p>`;
+          return;
+        }
+        const items = PRODUCTS.filter(p => favIds.includes(p.id));
+        root.innerHTML = `
+          <div class="fav-list">
+            ${items.map(i => `
+              <div class="fav-item" data-id="${i.id}">
+                <img src="${i.image ?? '/assets/placeholder-bottle.png'}" alt="${i.name}" width="96" height="128" />
+                <div class="meta">
+                  <div class="name">${i.name}</div>
+                  <div class="price">${i.price}</div>
+                  <div class="controls"><a class="btn btn--view" href="/Store/${i.id}">Vezi</a> <button class="remove">Șterge</button></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+
+        // bind remove
+        root.querySelectorAll('.remove').forEach(btn => btn.addEventListener('click', (e) => {
+          const id = Number(e.currentTarget.closest('.fav-item').dataset.id);
+          favs.removeFav(id);
+          render();
+        }));
+      }
+      window.addEventListener('favs-updated', render);
+      render();
+    }).catch(err => { console.error(err); document.getElementById('fav-root').textContent = 'Eroare la încărcare favorites.' });
+  </script>

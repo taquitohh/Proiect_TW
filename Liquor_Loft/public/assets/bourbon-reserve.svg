@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600">
+  <defs>
+    <linearGradient id="g1" x1="0" x2="1">
+      <stop offset="0" stop-color="#3d0f18"/>
+      <stop offset="1" stop-color="#8a3f2a"/>
+    </linearGradient>
+    <style>
+      .bg{fill:url(#g1)}
+      .label{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; fill:#fff; font-size:48px; font-weight:700}
+      .sub{font-size:28px; fill:#f7e6d8}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="1600" rx="24"/>
+  <g transform="translate(60,200)">
+    <rect x="80" y="0" width="560" height="1200" rx="28" fill="#fff" opacity="0.06"/>
+    <text x="680" y="220" class="label">Bourbon Reserve</text>
+    <text x="680" y="270" class="sub">Whisky • 700 ml • 45%</text>
+  </g>
+</svg>

@@ -1,6 +1,12 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import products from '../../data/products';
+
+// Provide static paths so Astro can prerender all product detail pages.
+export async function getStaticPaths() {
+  return products.map((p) => ({ params: { id: String(p.id) } }));
+}
+
 const { id } = Astro.params;
 const pid = Number(id);
 const product = products.find((p) => p.id === pid);
@@ -12,27 +18,49 @@ const product = products.find((p) => p.id === pid);
       {product ? (
         <article class="product">
           <a class="back" href="/Store">← Înapoi la Magazin</a>
-          <div class="media">
-            <svg viewBox="0 0 400 260" aria-hidden="true" focusable="false">
-              <rect width="100%" height="100%" rx="8" fill="url(#g)" />
-              <defs>
-                <linearGradient id="g" x1="0" x2="1">
-                  <stop offset="0" stop-color="rgba(128,24,45,0.12)" />
-                  <stop offset="1" stop-color="rgba(196,140,69,0.08)" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-          <div class="meta">
-            {product.badge && <span class="badge">{product.badge}</span>}
-            <h1 class="title">{product.name}</h1>
-            <p class="sub">{product.category} • {product.size}{product.abv ? ` • ${product.abv}` : ''}</p>
-            <p class="desc">{product.description}</p>
-            <div class="buy">
-              <div class="price">{product.price}</div>
-              <button class="btn btn--primary" type="button" aria-label={`Adaugă ${product.name} în coș`}>Adaugă în coș</button>
+          <script type="application/json" id="product-meta">{JSON.stringify(product)}</script>
+
+          <div class="product__grid">
+            <div class="product__media">
+              <div class="media__frame">
+                <!-- large product image placeholder (replace with real image when available) -->
+                <img src={product.image ?? '/assets/placeholder-bottle.png'} alt={product.name} />
+              </div>
+            </div>
+
+            <div class="product__info">
+              {product.badge && <span class="badge">{product.badge}</span>}
+              <h1 class="product__title">{product.name}</h1>
+
+              <div class="product__pricing">
+                {product.oldPrice && <div class="price--old">{product.oldPrice}</div>}
+                <div class="price--current">{product.price}</div>
+              </div>
+
+              <div class="product__meta">{product.category} • {product.size}{product.abv ? ` • ${product.abv}` : ''}</div>
+
+              <div class="product__purchase">
+                <label class="qty" for="qty-input">Cantitate</label>
+                <div class="qty-controls" role="group" aria-label="Cantitate produs">
+                  <button type="button" class="qty-btn" id="qty-decrease" aria-label="Scade cantitatea">−</button>
+                  <div class="qty-input-wrap">
+                    <input id="qty-input" class="qty-input" type="number" value="1" min="1" aria-label="Cantitate" />
+                  </div>
+                  <button type="button" class="qty-btn" id="qty-increase" aria-label="Creşte cantitatea">+</button>
+                </div>
+
+                <button class="btn btn--add" id="add-to-cart" type="button" aria-label={`Adaugă ${product.name} în coș`}>Adaugă în coș</button>
+              </div>
+
             </div>
           </div>
+
+          <section class="product__description">
+            <h2 class="sr-only">Descriere produs</h2>
+            <h3 class="desc-title">{product.name}</h3>
+            <p class="desc-text">{product.description}</p>
+            <p class="desc-text">Detalii: {product.size}{product.abv ? ` • ${product.abv}` : ''} — categoria: {product.category}.</p>
+          </section>
         </article>
       ) : (
         <section class="notfound">
@@ -44,22 +72,167 @@ const product = products.find((p) => p.id === pid);
   </main>
 </Layout>
 
+  <script type="module">
+    // Quantity controls and Add to cart placeholder behavior
+    const dec = document.getElementById('qty-decrease');
+    const inc = document.getElementById('qty-increase');
+    const input = document.getElementById('qty-input');
+    const addBtn = document.getElementById('add-to-cart');
+
+    function toNumber(v) {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : 1;
+    }
+
+    if (dec && inc && input) {
+      dec.addEventListener('click', () => {
+        input.value = String(Math.max(1, toNumber(input.value) - 1));
+      });
+      inc.addEventListener('click', () => {
+        input.value = String(toNumber(input.value) + 1);
+      });
+      input.addEventListener('change', () => {
+        input.value = String(Math.max(1, toNumber(input.value)));
+      });
+    }
+
+    if (addBtn) {
+      addBtn.addEventListener('click', async () => {
+        const qty = input ? toNumber(input.value) : 1;
+        const id = Number(location.pathname.split('/').pop());
+        // try to import cart module and add item
+        try {
+          const cart = await import('/js/cart.js');
+          // Build a minimal item payload from server-rendered product data available in the DOM via dataset
+          const payload = {
+            id: id,
+            name: `" + (product?.name ?? '') + "`,
+            price: `" + (product?.price ?? '') + "`,
+            image: `" + (product?.image ?? '') + "`,
+          };
+          // Note: because this script runs client-side inside the Astro page, `product` from server-side scope isn't available here
+          // We will instead attempt to read item meta from data attributes if available, otherwise pass id and qty only.
+          const metaEl = document.querySelector('[data-product-meta]');
+          let item = { id };
+          if (metaEl) {
+            try {
+              const meta = JSON.parse(metaEl.textContent || '{}');
+              item = { id: meta.id, name: meta.name, price: meta.price, image: meta.image };
+            } catch (e) {
+              item = { id };
+            }
+          }
+          cart.addItem(item, qty);
+        } catch (err) {
+          console.error('Add to cart failed', err);
+        }
+        // small visual confirmation
+        addBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.98)' }, { transform: 'scale(1)' }], { duration: 160 });
+      });
+    }
+  </script>
+
 <style>
+  :root { --btn-grad-start: color-mix(in oklab, var(--color-primary) 70%, #000 5%); }
   .product-page { padding: 2.25rem 1.25rem; }
   .container { max-width: 1000px; margin: 0 auto; }
   .back { display: inline-block; margin-bottom: 1rem; color: var(--color-primary); text-decoration: none; }
-  .product { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
-  .media { min-height: 260px; border-radius: 8px; overflow: hidden; }
-  .media svg { width: 100%; height: 100%; display: block; }
-  .meta { padding: 0.25rem 0; }
-  .badge { display: inline-block; background: var(--color-accent); color: var(--color-on-primary); padding: 0.25rem 0.5rem; border-radius: 999px; font-size: 0.8rem; }
-  .title { margin: 0.5rem 0 0.25rem; font-size: 1.5rem; }
-  .sub { margin: 0 0 0.75rem; color: var(--color-text-muted); }
-  .desc { margin: 0 0 1rem; line-height: 1.45; }
-  .buy { display:flex; gap:1rem; align-items:center; }
-  .price { font-weight:700; font-size:1.15rem; }
-  @media (max-width: 800px) {
-    .product { grid-template-columns: 1fr; }
-    .media { height: 220px; }
+
+  /* Grid */
+  .product__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
+
+  /* Media */
+  .media__frame { background: linear-gradient(180deg, color-mix(in oklab, var(--color-surface) 96%, white), var(--color-surface)); border-radius: 10px; padding: 1rem; display: grid; place-items: center; }
+  .media__frame img { max-width: 100%; height: auto; display: block; border-radius: 6px; }
+
+  /* Info */
+  /* Info column layout */
+  .product__info { display: flex; flex-direction: column; gap: 0.9rem; position: relative; }
+
+  /* Default badge (kept for other contexts) */
+  .badge { display: inline-block; background: var(--color-accent); color: var(--color-on-primary); padding: 0.35rem 0.6rem; border-radius: 999px; font-size: 0.85rem; }
+
+  /* Product detail: make badge small, distinct and positioned (not same width as button) */
+  .product__info .badge {
+    position: absolute;
+    top: 0.4rem;
+    right: 0;
+    transform: translateY(-30%);
+    padding: 0.25rem 0.5rem;
+    font-size: 0.68rem;
+    border-radius: 999px;
+    line-height: 1;
+    letter-spacing: 0.2px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    background: linear-gradient(90deg, color-mix(in oklab, var(--color-accent) 80%, black 6%), var(--color-accent));
+  }
+
+  /* Ensure the Add button remains a full-width prominent element and visually different */
+  .product__purchase .btn--add { max-width: 100%; width: 100%; padding: 1rem 1.25rem; font-size: 1rem; border-radius: 999px; }
+
+  /* Make quantity controls visually smaller to contrast with the large add button */
+  .qty-btn { width:36px; height:36px; border-radius:8px; }
+  .qty-input { width:48px; }
+  .product__title { margin: 0; font-size: 1.8rem; color: var(--color-primary); }
+
+  /* Pricing */
+  .product__pricing { display:flex; align-items: baseline; gap: 1rem; }
+  .price--old { color: color-mix(in oklab, var(--color-text) 65%, black); text-decoration: line-through; font-size: 0.95rem; }
+  .price--current { color: var(--color-primary); font-weight: 800; font-size: 1.45rem; }
+
+  .product__meta { color: var(--color-text-muted); }
+
+  /* Quantity controls */
+  .product__purchase { display:flex; flex-direction:column; gap:0.6rem; margin-top: 0.25rem; }
+  .qty { font-size: 0.85rem; color: var(--color-text-muted); }
+  .qty-controls { display:flex; align-items:center; gap:0.5rem; }
+  .qty-btn {
+    width:40px; height:40px; border-radius:8px; border:1px solid var(--color-border); background: transparent; cursor:pointer; font-size:1.2rem; color:var(--color-primary);
+    display:inline-grid; place-items:center; transition:background .12s ease, color .12s ease, transform .08s ease;
+  }
+  .qty-btn:hover { background: color-mix(in oklab, var(--color-primary) 10%, transparent); color: var(--color-on-primary); }
+  .qty-btn:active { transform: translateY(1px); }
+  .qty-btn:focus-visible { outline: 3px solid color-mix(in oklab, var(--color-primary) 40%, white 10%); outline-offset: 2px; }
+
+  .qty-input { width:64px; text-align:center; padding:0.45rem; border-radius:8px; border:1px solid var(--color-border); font-weight:600; }
+  .qty-input:focus { box-shadow: 0 6px 18px rgba(0,0,0,0.06); outline: none; }
+
+  /* Hide native number input spinners */
+  /* Chrome, Safari, Edge */
+  .qty-input::-webkit-outer-spin-button,
+  .qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+    display: none;
+  }
+  /* Firefox */
+  .qty-input[type=number] {
+    -moz-appearance: textfield;
+  }
+
+  .qty-input-wrap { position: relative; display: inline-block; }
+  /* Make sure the native spinner doesn't appear on hover in some browsers */
+  .qty-input:hover::-webkit-inner-spin-button,
+  .qty-input:hover::-webkit-outer-spin-button { display: none; }
+
+  /* Add-to-cart button */
+  .btn--add {
+    margin-top:0.25rem; background: linear-gradient(90deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 65%, black 10%)); color: var(--color-on-primary); border:none; padding:0.9rem 0.95rem; border-radius:999px; font-size:0.95rem; font-weight:700; cursor:pointer; width:100%; box-shadow: 0 10px 30px rgba(31, 25, 25, 0.12); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  }
+  .btn--add:hover { transform: translateY(-2px); filter: brightness(1.03); box-shadow: 0 14px 36px rgba(31,25,25,0.16); }
+  .btn--add:active { transform: translateY(0); }
+  .btn--add:focus-visible { outline: 3px solid color-mix(in oklab, var(--color-primary) 48%, white 10%); outline-offset: 3px; }
+
+  /* Description */
+  .product__description { margin-top: 2rem; padding-top: 1rem; border-top: 1px dashed color-mix(in oklab, var(--color-border) 90%, white); }
+  .desc-title { margin:0 0 0.75rem; color: var(--color-primary); font-weight:700; }
+  .desc-text { color: var(--color-text); line-height:1.6; }
+
+  @media (max-width: 900px) {
+    .product__grid { grid-template-columns: 1fr; }
+    .media__frame { padding: 0.6rem; }
+    .product__title { font-size: 1.35rem; }
+    .qty-controls { gap:0.4rem; }
+    .qty-input { width:56px; }
   }
 </style>

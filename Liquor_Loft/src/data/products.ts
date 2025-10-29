@@ -7,6 +7,8 @@ export type Product = {
   price: string;
   badge?: string;
   description?: string;
+  image?: string;
+  oldPrice?: string;
 };
 
 export const products: Product[] = [
@@ -17,7 +19,9 @@ export const products: Product[] = [
     size: '700 ml',
     abv: '45%',
     price: '179,00 RON',
+    oldPrice: '199,00 RON',
     badge: 'Nou',
+    image: '/assets/bourbon-reserve.jpg',
     description:
       'Bourbon Reserve oferă note bogate de caramel, vanilie și lemn de stejar — ideal neat sau cu un cub de gheață.',
   },
@@ -28,6 +32,7 @@ export const products: Product[] = [
     size: '700 ml',
     abv: '41%',
     price: '129,00 RON',
+  image: '/assets/botanical-dry.svg',
     description:
       'Un gin modern, cu infuzii botanice delicate, note florale și un finish rotund și uscat — perfect pentru un Martini.'
   },
@@ -38,6 +43,7 @@ export const products: Product[] = [
     size: '700 ml',
     abv: '40%',
     price: '149,00 RON',
+  image: '/assets/caribbean-anejo.svg',
     description:
       'Añejo maturat în butoaie tropicale, cu note de fructe confiate, toffee și condimente calde.'
   },
@@ -48,6 +54,7 @@ export const products: Product[] = [
     size: '750 ml',
     abv: '16%',
     price: '59,00 RON',
+  image: '/assets/rosso-vermouth.svg',
     description: 'Vermouth clasic, aromatic, excelent pentru Negroni sau servit rece cu gheață.'
   },
   {
@@ -57,6 +64,7 @@ export const products: Product[] = [
     size: '750 ml',
     abv: '11%',
     price: '55,00 RON',
+  image: '/assets/prosecco-brut.svg',
     description: 'Un spumant proaspăt, cu buchet de mere și pere, ideal pentru aperitive.'
   },
   {
@@ -67,6 +75,7 @@ export const products: Product[] = [
     abv: '30%',
     price: '89,00 RON',
     badge: 'Limitat',
+  image: '/assets/amaro-herbes.svg',
     description: 'Bitter aromatic pe bază de plante, excelent după masă sau în cocktailuri ambrate.'
   },
   {
@@ -76,6 +85,7 @@ export const products: Product[] = [
     size: '700 ml',
     abv: '38%',
     price: '169,00 RON',
+  image: '/assets/reposado-selecto.svg',
     description: 'Tequila reposado, maturată în butoaie, cu note de caramel și agave coaptă.'
   },
   {
@@ -85,6 +95,7 @@ export const products: Product[] = [
     size: '750 ml',
     abv: '13%',
     price: '79,00 RON',
+  image: '/assets/pinot-noir.svg',
     description: 'Pinot Noir echilibrat, cu note de cireșe negre, pământ și tanini fini.'
   },
 ];

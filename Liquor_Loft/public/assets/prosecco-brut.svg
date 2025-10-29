@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1">
+      <stop offset="0" stop-color="#f2e9d7"/>
+      <stop offset="1" stop-color="#d9c07a"/>
+    </linearGradient>
+    <style>
+      .bg{fill:url(#g)}
+      .label{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; fill:#2b1a10; font-size:48px; font-weight:700}
+      .sub{font-size:28px; fill:#3b2b20}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="1600" rx="24"/>
+  <text x="80" y="180" class="label">Prosecco Brut</text>
+  <text x="80" y="230" class="sub">Spumant • 750 ml • 11%</text>
+</svg>

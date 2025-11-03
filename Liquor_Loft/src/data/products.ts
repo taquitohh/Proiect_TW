@@ -6,6 +6,8 @@ export type Product = {
   abv?: string;
   price: string;
   badge?: string;
+  oldPrice?: string;
+  image?: string;
   description?: string;
 };
 

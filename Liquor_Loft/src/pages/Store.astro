@@ -45,21 +45,22 @@ import products from '../data/products';
 	/* ========== Grid ========== */
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+		grid-template-columns: repeat(5, 1fr);
 		gap: 1.25rem;
 	}
+	/* responsive: 4 / 3 / 2 / 1 */
+	@media (max-width: 1400px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+	@media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+	@media (max-width: 700px)  { .grid { grid-template-columns: repeat(2, 1fr); } }
+	@media (max-width: 420px)  { .grid { grid-template-columns: 1fr; } }
 
 		/* Card styles moved into ProductCard component */
 
 	/* ========== Responsive tweaks ========== */
-	@media (max-width: 540px) {
-		.grid {
-			grid-template-columns: 1fr 1fr;
-		}
+	@media (max-width: 900px) {
+		.grid { grid-template-columns: repeat(2, 1fr); }
 	}
-	@media (max-width: 400px) {
-		.grid {
-			grid-template-columns: 1fr;
-		}
+	@media (max-width: 520px) {
+		.grid { grid-template-columns: 1fr; }
 	}
 </style>

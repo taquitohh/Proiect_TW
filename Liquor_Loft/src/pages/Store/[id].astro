@@ -1,6 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import products from '../../data/products';
+// Provide static paths for product detail pages
+export async function getStaticPaths() {
+  return products.map((p) => ({ params: { id: String(p.id) } }));
+}
 const { id } = Astro.params;
 const pid = Number(id);
 const product = products.find((p) => p.id === pid);
@@ -12,27 +16,80 @@ const product = products.find((p) => p.id === pid);
       {product ? (
         <article class="product">
           <a class="back" href="/Store">← Înapoi la Magazin</a>
-          <div class="media">
-            <svg viewBox="0 0 400 260" aria-hidden="true" focusable="false">
-              <rect width="100%" height="100%" rx="8" fill="url(#g)" />
-              <defs>
-                <linearGradient id="g" x1="0" x2="1">
-                  <stop offset="0" stop-color="rgba(128,24,45,0.12)" />
-                  <stop offset="1" stop-color="rgba(196,140,69,0.08)" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
-          <div class="meta">
-            {product.badge && <span class="badge">{product.badge}</span>}
-            <h1 class="title">{product.name}</h1>
-            <p class="sub">{product.category} • {product.size}{product.abv ? ` • ${product.abv}` : ''}</p>
-            <p class="desc">{product.description}</p>
-            <div class="buy">
-              <div class="price">{product.price}</div>
-              <button class="btn btn--primary" type="button" aria-label={`Adaugă ${product.name} în coș`}>Adaugă în coș</button>
+
+          <div class="product-grid">
+            <div class="media">
+              {product.image ? (
+                <img src={product.image} alt={product.name} />
+              ) : (
+                <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+                  <rect width="100%" height="100%" rx="8" fill="url(#g)" />
+                  <defs>
+                    <linearGradient id="g" x1="0" x2="1">
+                      <stop offset="0" stop-color="rgba(128,24,45,0.12)" />
+                      <stop offset="1" stop-color="rgba(196,140,69,0.08)" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              )}
+            </div>
+
+            <div class="meta">
+              {product.badge && <span class="badge">{product.badge}</span>}
+              <h1 class="title">{product.name}</h1>
+              <p class="sub">{product.category} • {product.size}{product.abv ? ` • ${product.abv}` : ''}</p>
+
+              <div class="price-wrap">
+                {product.oldPrice && <span class="price--old">{product.oldPrice}</span>}
+                <span class="price price--current">{product.price}</span>
+              </div>
+
+              <div class="qty-row">
+                <label class="qty-label">Quantity *</label>
+                <div class="qty-controls" data-pid={product.id}>
+                  <button type="button" class="qty-btn qty-decrease">−</button>
+                  <input class="qty-input" type="number" value="1" min="1" aria-label="Cantitate" />
+                  <button type="button" class="qty-btn qty-increase">+</button>
+                </div>
+              </div>
+
+              <button class="btn btn--primary add-large" type="button" id="add-to-cart">Add to Cart</button>
+
             </div>
           </div>
+
+          <section class="product-desc">
+            <p>{product.description}</p>
+          </section>
+
+          <script type="module">
+            const PRODUCT = JSON.parse(`{JSON.stringify(product)}`);
+            // Attach qty +/- immediately; import+call cart.addItem only when Add is clicked.
+            (function(){
+              const container = document.querySelector('.product');
+              if (!container) return;
+              const qtyInput = container.querySelector('.qty-input');
+              const dec = container.querySelector('.qty-decrease');
+              const inc = container.querySelector('.qty-increase');
+              const add = container.querySelector('#add-to-cart');
+
+              if (dec && qtyInput) dec.addEventListener('click', () => {
+                const current = qtyInput.value || '1';
+                qtyInput.value = String(Math.max(1, parseInt(current, 10) - 1));
+              });
+              if (inc && qtyInput) inc.addEventListener('click', () => {
+                const current = qtyInput.value || '1';
+                qtyInput.value = String(Math.max(1, parseInt(current, 10) + 1));
+              });
+
+              if (add && qtyInput) add.addEventListener('click', () => {
+                const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
+                import('/js/cart.js').then((cart) => {
+                  try { cart.addItem(PRODUCT, qty); } catch (e) { console.error('cart.addItem error', e); }
+                }).catch((e) => console.error('cart load err', e));
+              });
+            })();
+          </script>
         </article>
       ) : (
         <section class="notfound">
@@ -46,20 +103,53 @@ const product = products.find((p) => p.id === pid);
 
 <style>
   .product-page { padding: 2.25rem 1.25rem; }
-  .container { max-width: 1000px; margin: 0 auto; }
+  .container { max-width: 1200px; margin: 0 auto; }
   .back { display: inline-block; margin-bottom: 1rem; color: var(--color-primary); text-decoration: none; }
-  .product { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
-  .media { min-height: 260px; border-radius: 8px; overflow: hidden; }
-  .media svg { width: 100%; height: 100%; display: block; }
-  .meta { padding: 0.25rem 0; }
-  .badge { display: inline-block; background: var(--color-accent); color: var(--color-on-primary); padding: 0.25rem 0.5rem; border-radius: 999px; font-size: 0.8rem; }
-  .title { margin: 0.5rem 0 0.25rem; font-size: 1.5rem; }
-  .sub { margin: 0 0 0.75rem; color: var(--color-text-muted); }
-  .desc { margin: 0 0 1rem; line-height: 1.45; }
-  .buy { display:flex; gap:1rem; align-items:center; }
-  .price { font-weight:700; font-size:1.15rem; }
-  @media (max-width: 800px) {
-    .product { grid-template-columns: 1fr; }
-    .media { height: 220px; }
+
+  /* main two-column product layout: big image left, details right */
+  .product { display: block; }
+  .product-grid { display: grid; grid-template-columns: 1fr 480px; gap: 2rem; align-items: start; }
+
+  .media { border-radius: 8px; overflow: hidden; background: color-mix(in oklab, var(--color-surface) 96%, black); display:flex;align-items:center;justify-content:center;padding:1.25rem }
+  .media img { width:100%; max-width:640px; height:auto; object-fit:contain; display:block }
+
+  .meta { padding: 0; }
+  .badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.85rem; }
+
+  .title { margin: 0.25rem 0 0.5rem; font-size: 2rem; color: var(--color-primary); font-weight:700 }
+  .sub { margin: 0 0 1rem; color: var(--color-text-muted); }
+
+  .price-wrap { display:flex; align-items:center; gap:1rem; margin: 0.5rem 0 1rem }
+  .price--old { text-decoration: line-through; color: #b84a4a; opacity:0.9 }
+  .price--current { font-weight:800; font-size:1.5rem; color: var(--color-primary) }
+
+  .qty-row { margin-top: 0.5rem; }
+  .qty-label { display:block; margin-bottom:0.4rem; color:var(--color-text-muted); font-size:0.9rem }
+  .qty-controls { display:flex; align-items:center; border:1px solid var(--color-border); border-radius:8px; overflow:hidden; width:140px }
+  .qty-btn { width:42px; height:40px; display:grid; place-items:center; background:transparent; border:0; color:var(--color-primary); font-size:20px; cursor:pointer }
+  .qty-input { border:0; text-align:center; width:48px; padding:.45rem; font-weight:700 }
+
+  .add-large { margin-top:1rem; width:100%; padding:14px 36px; border-radius:999px; font-weight:700; background:var(--color-primary); color:var(--color-on-primary); border:0; cursor:pointer }
+
+  .product-desc { margin-top:2rem; padding-top:0.5rem; color:var(--color-text); line-height:1.6 }
+
+  /* responsive: stack on small screens */
+  @media (max-width: 1000px) {
+    .product-grid { grid-template-columns: 1fr 360px; }
+  }
+  @media (max-width: 780px) {
+    .product-grid { grid-template-columns: 1fr; }
+    .media { padding: 1rem }
+    .title { font-size:1.5rem }
+  }
+  /* Hide number input spinners in product detail quantity */
+  .qty-input {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .qty-input::-webkit-outer-spin-button,
+  .qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
   }
 </style>

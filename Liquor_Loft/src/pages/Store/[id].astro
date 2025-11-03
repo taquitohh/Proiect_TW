@@ -73,21 +73,49 @@ const product = products.find((p) => p.id === pid);
               const inc = container.querySelector('.qty-increase');
               const add = container.querySelector('#add-to-cart');
 
+              if (!qtyInput || !dec || !inc || !add) {
+                console.error('Product detail: missing expected controls', { qtyInput, dec, inc, add });
+              }
+
+              async function loadCartModule() {
+                try {
+                  const mod = await import('/js/cart.js');
+                  const api = mod && (mod.addItem ? mod : mod.default ? mod.default : null);
+                  if (api && typeof api.addItem === 'function') {
+                    return api;
+                  }
+                  console.error('Product detail: cart module missing addItem', mod);
+                  return null;
+                } catch (err) {
+                  console.error('Product detail: failed to load cart module', err);
+                  return null;
+                }
+              }
+
               if (dec && qtyInput) dec.addEventListener('click', () => {
                 const current = qtyInput.value || '1';
                 qtyInput.value = String(Math.max(1, parseInt(current, 10) - 1));
+                qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
               });
               if (inc && qtyInput) inc.addEventListener('click', () => {
                 const current = qtyInput.value || '1';
                 qtyInput.value = String(Math.max(1, parseInt(current, 10) + 1));
+                qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
               });
 
-              if (add && qtyInput) add.addEventListener('click', () => {
-                const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
-                import('/js/cart.js').then((cart) => {
-                  try { cart.addItem(PRODUCT, qty); } catch (e) { console.error('cart.addItem error', e); }
-                }).catch((e) => console.error('cart load err', e));
+              if (add && qtyInput) add.addEventListener('click', async () => {
+                try {
+                  const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
+                  const cartApi = await loadCartModule();
+                  if (!cartApi) return;
+                  cartApi.addItem(PRODUCT, qty);
+                  try { window.dispatchEvent(new CustomEvent('open-cart')); } catch (e) {}
+                } catch (e) {
+                  console.error('Product detail add error', e);
+                }
               });
+
+              console.debug('Product detail: handlers attached', PRODUCT?.id, PRODUCT?.name);
             })();
           </script>
         </article>
@@ -123,11 +151,11 @@ const product = products.find((p) => p.id === pid);
   .price--old { text-decoration: line-through; color: #b84a4a; opacity:0.9 }
   .price--current { font-weight:800; font-size:1.5rem; color: var(--color-primary) }
 
-  .qty-row { margin-top: 0.5rem; }
-  .qty-label { display:block; margin-bottom:0.4rem; color:var(--color-text-muted); font-size:0.9rem }
-  .qty-controls { display:flex; align-items:center; border:1px solid var(--color-border); border-radius:8px; overflow:hidden; width:140px }
-  .qty-btn { width:42px; height:40px; display:grid; place-items:center; background:transparent; border:0; color:var(--color-primary); font-size:20px; cursor:pointer }
-  .qty-input { border:0; text-align:center; width:48px; padding:.45rem; font-weight:700 }
+  .qty-row { margin-top: 0.5rem; display:flex; justify-content:center }
+  .qty-label { display:block; margin-bottom:0.4rem; color:var(--color-text-muted); font-size:0.9rem; text-align:center }
+  .qty-controls { display:flex; align-items:center; border:1px solid var(--color-border); border-radius:8px; overflow:hidden; width:auto; min-width:140px }
+  .qty-btn { width:44px; height:40px; display:flex; align-items:center; justify-content:center; background:transparent; border:0; color:var(--color-primary); font-size:22px; line-height:1; cursor:pointer; font-family:var(--font-family, Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, Arial) }
+  .qty-input { border:0; text-align:center; width:56px; padding:.45rem; font-weight:700; min-width:48px }
 
   .add-large { margin-top:1rem; width:100%; padding:14px 36px; border-radius:999px; font-weight:700; background:var(--color-primary); color:var(--color-on-primary); border:0; cursor:pointer }
 

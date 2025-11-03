@@ -16,7 +16,7 @@ export interface Props {
 const { product: p } = Astro.props;
 ---
 
-<article class="card" data-product={JSON.stringify(p)}>
+<article class="card" data-card-id={`card-${p.id}`} data-product={JSON.stringify(p)}>
   {p.badge && <span class="badge">{p.badge}</span>}
   <button class="fav-btn" type="button" aria-label={`Adaugă ${p.name} la favorite`} data-pid={p.id} aria-pressed="false">♡</button>
 
@@ -50,36 +50,86 @@ const { product: p } = Astro.props;
     // Attach behaviour for the qty controls for this card immediately —
     // only import the cart module when the user clicks Add.
     (function () {
-      const script = document.currentScript || (document.scripts && document.scripts[document.scripts.length - 1]);
-      const card = script && script.closest ? script.closest('.card') : document.querySelector('.card[data-product]');
-      if (!card) return;
+      const card = document.querySelector('.card[data-card-id]:not([data-init])');
+      if (!card) {
+        console.error('ProductCard: card element not found');
+        return;
+      }
+      card.setAttribute('data-init', 'true');
 
       const qtyInput = card.querySelector('.qty-input');
       const dec = card.querySelector('.qty-decrease');
       const inc = card.querySelector('.qty-increase');
       const add = card.querySelector('.add-full');
 
+      if (!qtyInput || !dec || !inc || !add) {
+        console.error('ProductCard: missing expected controls', { qtyInput, dec, inc, add });
+      }
+
+      function loadProductMeta() {
+        try {
+          return JSON.parse(card.getAttribute('data-product') || '{}');
+        } catch (e) {
+          console.error('ProductCard: failed to parse product data', e);
+          return {};
+        }
+      }
+
+      const productMeta = loadProductMeta();
+      if (!productMeta || typeof productMeta.id === 'undefined') {
+        console.warn('ProductCard: product meta missing id', productMeta);
+      }
+
+      async function loadCartModule() {
+        try {
+          const mod = await import('/js/cart.js');
+          const api = mod && (mod.addItem ? mod : mod.default ? mod.default : null);
+          if (api && typeof api.addItem === 'function') {
+            return api;
+          }
+          console.error('ProductCard: cart module missing addItem', mod);
+          return null;
+        } catch (err) {
+          console.error('ProductCard: failed to load cart module', err);
+          return null;
+        }
+      }
+
       if (dec && qtyInput) dec.addEventListener('click', () => {
         const current = qtyInput.value || '1';
         const next = Math.max(1, parseInt(String(current), 10) - 1);
         qtyInput.value = String(next);
+        // notify any listeners (e.g. visual bindings)
+        qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
       });
       if (inc && qtyInput) inc.addEventListener('click', () => {
         const current = qtyInput.value || '1';
         const next = Math.max(1, parseInt(String(current), 10) + 1);
         qtyInput.value = String(next);
+        qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
       });
 
-      if (add && qtyInput) add.addEventListener('click', () => {
-        const current = qtyInput.value || '1';
-        const qty = Math.max(1, parseInt(String(current), 10) || 1);
-        let meta = {};
-        try { meta = JSON.parse(card.getAttribute('data-product') || '{}'); } catch (e) { }
-        // import cart only when needed — avoids blocking qty behaviour if /js/cart.js is missing
-        import('/js/cart.js').then((cart) => {
-          try { cart.addItem({ id: Number(meta.id), name: meta.name, price: meta.price, image: meta.image }, qty); } catch (e) { console.error('cart.addItem error', e); }
-        }).catch((err) => console.error('cart load err', err));
+      if (add && qtyInput) add.addEventListener('click', async () => {
+        try {
+          const current = qtyInput.value || '1';
+          const qty = Math.max(1, parseInt(String(current), 10) || 1);
+          const meta = productMeta || loadProductMeta();
+          if (!meta || typeof meta.id === 'undefined') {
+            console.error('ProductCard: missing product meta for Add to Cart');
+            return;
+          }
+
+          const cartApi = await loadCartModule();
+          if (!cartApi) return;
+          cartApi.addItem({ id: Number(meta.id), name: meta.name, price: meta.price, image: meta.image }, qty);
+          // open overlay if layout listens for this
+          try { window.dispatchEvent(new CustomEvent('open-cart')); } catch (e) {}
+        } catch (err) {
+          console.error('ProductCard add error', err);
+        }
       });
+
+      console.debug('ProductCard: handlers attached', productMeta?.id, productMeta?.name);
     })();
   </script>
 
@@ -212,10 +262,16 @@ const { product: p } = Astro.props;
   .price--old{color:var(--color-text-muted);text-decoration:line-through;opacity:.9}
   .price--current{font-weight:800;color:var(--color-primary);font-size:1.05rem}
 
-  .qty-row{margin-top:.6rem}
-  .qty-controls{display:flex;align-items:center;width:100%;border:1px solid var(--color-border);border-radius:8px;overflow:hidden}
-  .qty-btn{width:56px;height:46px;border:none;background:transparent;cursor:pointer;font-size:20px;color:var(--color-primary);display:grid;place-items:center}
-  .qty-input{flex:1;text-align:center;padding:.6rem;border:0;font-weight:700;background:transparent}
+  /* add horizontal padding so price, qty and button don't sit flush against the card's border */
+  .price-wrap{display:flex;gap:.6rem;align-items:baseline;margin-top:.25rem;padding:0 0.9rem}
+  .price--old{color:var(--color-text-muted);text-decoration:line-through;opacity:.9}
+  .price--current{font-weight:800;color:var(--color-primary);font-size:1.05rem}
+
+  /* Center quantity control and ensure +/- are visible */
+  .qty-row{margin-top:.6rem;padding:0 0.9rem;display:flex;justify-content:center}
+  .qty-controls{display:flex;align-items:center;border:1px solid var(--color-border);border-radius:8px;overflow:hidden;min-width:140px}
+  .qty-btn{width:48px;height:40px;border:none;background:transparent;cursor:pointer;font-size:22px;color:var(--color-primary);display:flex;align-items:center;justify-content:center;line-height:1;font-family:var(--font-family, Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, Arial)}
+  .qty-input{flex:1;text-align:center;padding:.45rem .6rem;border:0;font-weight:700;background:transparent;min-width:48px}
 
   /* Hide native number input spinners (arrows) */
   .qty-input {
@@ -229,6 +285,9 @@ const { product: p } = Astro.props;
   }
 
   .add-full{margin-top:.6rem;width:100%;padding:.9rem;border-radius:10px;font-size:1rem;font-weight:700;color:var(--color-on-primary);background:linear-gradient(90deg,var(--color-primary),color-mix(in oklab,var(--color-primary) 60%,black 10%));border:0}
+
+  /* ensure Add button also has horizontal inset from card edges */
+  .add-full{padding-left:0.9rem;padding-right:0.9rem}
 
   /* make card body spacing match screenshot */
   .card__body{display:block;padding:0.9rem}

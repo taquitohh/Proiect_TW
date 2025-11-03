@@ -21,6 +21,22 @@ import Footer from '../components/Footer.astro';
 		<main id="page-content">
 			<slot />
 		</main>
+
+		<!-- Cart overlay: right-side panel + themed backdrop -->
+		<div id="cart-overlay" aria-hidden="true">
+			<div id="cart-backdrop" tabindex="-1"></div>
+			<aside id="cart-panel" role="dialog" aria-label="Cart" aria-modal="true">
+				<header class="cart-header">
+					<h2>Cart</h2>
+					<button id="cart-close" aria-label="Close cart">✕</button>
+				</header>
+				<section id="cart-items"></section>
+				<footer class="cart-footer">
+					<div class="cart-total">Total: <span id="cart-total">$0.00</span></div>
+					<button id="cart-checkout" class="btn btn--primary">Checkout</button>
+				</footer>
+			</aside>
+		</div>
 		<Footer />
 	</body>
 </html>
@@ -91,6 +107,43 @@ import Footer from '../components/Footer.astro';
 			-webkit-font-smoothing: antialiased;
 			-moz-osx-font-smoothing: grayscale;
 		}
+
+	/* Cart overlay styles */
+	#cart-overlay { position: fixed; inset: 0; z-index: 120; display: none; }
+	#cart-overlay[aria-hidden="false"] { display: block; }
+	#cart-backdrop { position: absolute; inset: 0; backdrop-filter: blur(6px) saturate(80%); background: linear-gradient(0deg, rgba(122,30,46,0.62), rgba(122,30,46,0.62)); }
+	#cart-panel { position: absolute; top: 0; right: 0; height: 100%; width: 380px; max-width: 100%; background: var(--color-on-primary); color: var(--color-primary); box-shadow: -20px 0 40px rgba(0,0,0,0.6); display: flex; flex-direction: column; }
+	.cart-header { display:flex; align-items:center; justify-content:space-between; padding:1rem; border-bottom:1px solid rgba(0,0,0,0.06); }
+	.cart-header h2 { margin:0; color:var(--color-primary); }
+	#cart-close { background:rgba(122,30,46,0.12); border:0; font-size:18px; cursor:pointer; color:var(--color-primary); border-radius:999px; width:34px; height:34px; display:grid; place-items:center; transition:background .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease; box-shadow:0 6px 16px rgba(14,10,10,0.18); }
+	#cart-close:hover { background:var(--color-primary); color:var(--color-on-primary); transform:translateY(-1px); box-shadow:0 10px 20px rgba(122,30,46,0.35); }
+	#cart-close:focus-visible { outline:2px solid color-mix(in oklab, var(--color-primary) 65%, white 25%); outline-offset:2px; }
+	#cart-items { padding:1rem; overflow:auto; flex:1; }
+	.cart-item { display:flex; gap:0.75rem; align-items:flex-start; padding:0.5rem 0; border-bottom:1px dashed rgba(0,0,0,0.05); }
+	.cart-item .thumb { width:64px; height:64px; min-width:64px; border-radius:14px; background:linear-gradient(135deg, rgba(122,30,46,0.2), rgba(224,184,92,0.25)); display:grid; place-items:center; overflow:hidden; box-shadow:0 6px 14px rgba(14,10,10,0.18); }
+	.cart-item .thumb-img { width:100%; height:100%; object-fit:contain; background:#fff; }
+	.cart-item .thumb-placeholder { width:100%; height:100%; display:grid; place-items:center; font-weight:700; font-size:1.15rem; color:var(--color-primary); text-transform:uppercase; letter-spacing:0.03em; }
+	.cart-item .meta { flex:1 }
+	.cart-item .meta .name { font-weight:700; color:var(--color-primary); margin-bottom:0.35rem }
+	.cart-item .price-line { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:flex-start; gap:0.6rem 1.1rem; color:var(--color-primary); font-weight:600; }
+	.cart-item .price-line .price-unit { font-size:0.95rem; opacity:0.9; }
+	.cart-item .price-line .price-total { font-weight:700; font-size:1rem; letter-spacing:0.02em; }
+	.cart-item .controls { display:flex; align-items:center; justify-content:space-between; gap:0.75rem; margin-top:0.75rem; flex-wrap:wrap; width:100%; }
+	.cart-item .qty-controls { display:flex; align-items:center; gap:0.45rem; background:rgba(122,30,46,0.14); border-radius:999px; padding:0.35rem 0.85rem; box-shadow:0 6px 14px rgba(14,10,10,0.16); backdrop-filter:blur(6px); }
+	.ctrl { border:1px solid rgba(122,30,46,0.55); background:linear-gradient(140deg, rgba(122,30,46,0.95), rgba(224,184,92,0.35)); color:var(--color-on-primary); border-radius:14px; width:38px; height:38px; display:grid; place-items:center; font-size:18px; font-weight:700; cursor:pointer; transition:background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease; box-shadow:0 8px 18px rgba(122,30,46,0.28); }
+	.ctrl:hover { background:linear-gradient(140deg, color-mix(in srgb, var(--color-primary) 90%, white 10%), color-mix(in srgb, var(--color-accent) 60%, white 40%)); color:var(--color-on-primary); border-color:color-mix(in srgb, var(--color-primary) 70%, white 30%); transform:translateY(-2px); box-shadow:0 14px 28px rgba(122,30,46,0.32); }
+	.ctrl:focus-visible { outline:2px solid color-mix(in oklab, var(--color-primary) 70%, white 20%); outline-offset:3px; }
+	.ctrl-round { border-radius:999px; }
+	.qty-value { min-width:32px; text-align:center; font-weight:700; color:var(--color-primary); font-size:1rem; }
+	.ctrl-remove { width:auto; padding:0.5rem 1.1rem; border-radius:999px; background:rgba(250,245,240,0.92); color:var(--color-primary); border:1px solid rgba(122,30,46,0.35); box-shadow:0 6px 14px rgba(14,10,10,0.16); font-weight:600; letter-spacing:0.02em; text-transform:uppercase; margin-left:auto; }
+	.ctrl-remove:hover { background:var(--color-primary); color:var(--color-on-primary); border-color:var(--color-primary); box-shadow:0 12px 24px rgba(122,30,46,0.32); }
+	.cart-empty { color:var(--color-primary); font-weight:600; margin:0.5rem 0; }
+	.cart-footer { padding:1rem; border-top:1px solid rgba(0,0,0,0.06); display:flex; flex-direction:column; gap:0.75rem }
+	.cart-total { font-weight:800; color:var(--color-primary); text-align:right }
+	#cart-checkout { width:100%; background:linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 65%, var(--color-accent) 35%)); color:var(--color-on-primary); border:0; border-radius:999px; padding:0.9rem 0; font-size:1.05rem; font-weight:700; letter-spacing:0.02em; text-transform:uppercase; box-shadow:0 12px 30px rgba(122,30,46,0.32); transition:transform .2s ease, box-shadow .2s ease, background .2s ease; }
+	#cart-checkout:hover { transform:translateY(-1px); box-shadow:0 16px 36px rgba(122,30,46,0.38); background:linear-gradient(135deg, color-mix(in srgb, var(--color-primary) 85%, white 15%), color-mix(in srgb, var(--color-accent) 70%, white 30%)); }
+	#cart-checkout:focus-visible { outline:2px solid color-mix(in oklab, var(--color-accent) 60%, white 15%); outline-offset:3px; }
+
 </style>
 
 {import.meta.env.DEV && (
@@ -103,3 +156,157 @@ import Footer from '../components/Footer.astro';
 		}
 	</style>
 )}
+
+<script type="module">
+	// Cart overlay behavior: render cart, open/close, and listen for updates
+	import('/js/cart.js').then((cart) => {
+		const overlay = document.getElementById('cart-overlay');
+		const backdrop = document.getElementById('cart-backdrop');
+		const closeBtn = document.getElementById('cart-close');
+		const itemsEl = document.getElementById('cart-items');
+		const totalEl = document.getElementById('cart-total');
+		const checkout = document.getElementById('cart-checkout');
+		const fallbackFormatter = new Intl.NumberFormat('ro-RO', {
+			style: 'currency',
+			currency: 'RON',
+			minimumFractionDigits: 2,
+		});
+
+		const escapeHtml = (value) => String(value ?? '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+
+		const parsePriceValue = (value) => {
+			if (typeof cart.parseCartPrice === 'function') {
+				try {
+					return cart.parseCartPrice(value);
+				} catch (err) {
+					console.warn('cart.parseCartPrice failed in layout', err);
+				}
+			}
+			if (value == null) return 0;
+			const normalized = String(value)
+				.replace(/\u00A0/g, '')
+				.replace(/RON|lei|LEI|ron/gi, '')
+				.replace(/\s+/g, '')
+				.replace(/\./g, '')
+				.replace(/,/g, '.')
+				.replace(/[^0-9.\-]/g, '');
+			const num = Number(normalized);
+			return Number.isFinite(num) ? num : 0;
+		};
+
+		const formatPriceValue = (value) => {
+			if (typeof cart.formatCartPrice === 'function') {
+				try {
+					return cart.formatCartPrice(value);
+				} catch (err) {
+					console.warn('cart.formatCartPrice failed in layout', err);
+				}
+			}
+			const numeric = Number(value);
+			return fallbackFormatter.format(Number.isFinite(numeric) ? numeric : 0);
+		};
+
+		function render() {
+			const items = cart.getCart();
+			itemsEl.innerHTML = '';
+			if (!items || items.length === 0) {
+				itemsEl.innerHTML = '<p class="cart-empty">Your cart is empty</p>';
+				totalEl.textContent = formatPriceValue(0);
+				return;
+			}
+			for (const it of items) {
+				const row = document.createElement('div');
+				row.className = 'cart-item';
+				const basePrice = Number(it.priceValue);
+				const unitPriceValue = Number.isFinite(basePrice) ? basePrice : parsePriceValue(it.price);
+				const qtyValue = Math.max(1, Number(it.qty) || 1);
+				const lineTotalValue = unitPriceValue * qtyValue;
+				const hasImage = !!(it.image && String(it.image).trim().length);
+				const placeholderChar = ((it.name || 'LL').trim().charAt(0) || 'L').toUpperCase();
+				const thumbMarkup = hasImage
+					? `<img class="thumb-img" src="${escapeHtml(String(it.image))}" alt="${escapeHtml(it.name || 'Product image')}" />`
+					: `<div class="thumb-placeholder" aria-hidden="true">${escapeHtml(placeholderChar)}</div>`;
+				row.innerHTML = `
+					<div class="thumb">${thumbMarkup}</div>
+					<div class="meta">
+						<div class="name">${escapeHtml(it.name)}</div>
+						<div class="price-line">
+							<span class="price-unit">${formatPriceValue(unitPriceValue)}</span>
+							<span class="price-total">total (x${qtyValue}) ${formatPriceValue(lineTotalValue)}</span>
+						</div>
+						<div class="controls">
+							<div class="qty-controls">
+								<button type="button" class="ctrl ctrl-round dec" data-id="${it.id}" aria-label="Decrease quantity">−</button>
+								<span class="qty-value">${qtyValue}</span>
+								<button type="button" class="ctrl ctrl-round inc" data-id="${it.id}" aria-label="Increase quantity">+</button>
+							</div>
+							<button type="button" class="ctrl ctrl-remove remove" data-id="${it.id}">Remove</button>
+						</div>
+					</div>
+				`;
+				itemsEl.appendChild(row);
+			}
+			totalEl.textContent = formatPriceValue(cart.getTotal());
+		}
+
+		function open() {
+			overlay.setAttribute('aria-hidden', 'false');
+			document.body.style.overflow = 'hidden';
+			render();
+		}
+		function close() {
+			overlay.setAttribute('aria-hidden', 'true');
+			document.body.style.overflow = '';
+		}
+
+		// Delegate controls inside itemsEl
+		itemsEl.addEventListener('click', (e) => {
+			const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+			if (!btn) return;
+			if (btn.classList.contains('dec')) {
+				const id = btn.dataset.id; const items = cart.getCart(); const found = items.find((x) => String(x.id) === String(id));
+				if (found) cart.updateItemQty(id, Math.max(1, found.qty - 1));
+			}
+			if (btn.classList.contains('inc')) {
+				const id = btn.dataset.id; const items = cart.getCart(); const found = items.find((x) => String(x.id) === String(id));
+				if (found) cart.updateItemQty(id, found.qty + 1);
+			}
+			if (btn.classList.contains('remove')) {
+				const id = btn.dataset.id; cart.removeItem(id);
+			}
+		});
+
+		// Listen to cart updates and re-render
+		window.addEventListener('cart-updated', () => render());
+
+		// Listen for programmatic open requests (e.g. after Add to Cart)
+		window.addEventListener('open-cart', () => open());
+
+		// Open cart when links/buttons with [data-open-cart] are clicked
+		document.addEventListener('click', (e) => {
+			const a = e.target.closest && e.target.closest('[data-open-cart]');
+			if (a) {
+				e.preventDefault();
+				open();
+			}
+		});
+
+		backdrop.addEventListener('click', close);
+		closeBtn.addEventListener('click', close);
+		checkout.addEventListener('click', () => {
+			// Simple behaviour: navigate to /Cart page
+			close();
+			window.location.href = '/Cart';
+		});
+
+		// initial render
+		render();
+	}).catch((e) => {
+		console.error('cart module failed to load in layout', e);
+	});
+</script>

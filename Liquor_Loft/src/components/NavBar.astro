@@ -23,7 +23,7 @@ function isActive(href: string): boolean {
     </div>
     <ul class="navbar-right">
       <li>
-        <a class="nav-link icon-link" href="/Cart">
+  <a class="nav-link icon-link" href="/Cart" data-open-cart>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="currentColor" d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4m10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4M7.2 14h9.9a2 2 0 0 0 1.9-1.4l2.3-7A1 1 0 0 0 20.4 4H6.3l-.4-2H2v2h2l2.6 11.2A3 3 0 0 0 9.5 17H19v-2H9.5a1 1 0 0 1-1-.8z"/>
           </svg>
@@ -47,17 +47,18 @@ function isActive(href: string): boolean {
   .navbar {
     background-color: var(--color-surface);
     padding: 1rem 0;
-    position: sticky;
-    top: 0;
-    z-index: 100;
+    /* make navbar non-fixed so its content remains tied to the page container/margins */
+    position: static;
     box-shadow: var(--shadow-1);
   }
 
   /* ========== Layout ========== */
   .navbar-container {
+    /* center the inner content and keep the navbar background full-width; remove horizontal padding
+       so left/right groups sit flush against the container edges even when the viewport is very wide */
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 2rem;
+    padding: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -148,6 +149,8 @@ function isActive(href: string): boolean {
     .navbar-container {
       flex-direction: column;
       gap: 0.5rem;
+      /* restore small-screen padding so items don't touch the viewport edges */
+      padding: 0 1.25rem;
     }
     .navbar-left {
       width: 100%;

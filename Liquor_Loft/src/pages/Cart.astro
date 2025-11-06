@@ -1,8 +1,276 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import products from '../data/products';
 ---
 
 <Layout>
-	<h1>Cart</h1>
-  
+  <section class="cart-page" aria-labelledby="cart-title">
+    <div class="cart__container">
+      <header class="cart__header">
+        <h1 id="cart-title" class="cart__title">Checkout</h1>
+        <p class="cart__tagline">Review your items before checkout</p>
+      </header>
+
+      <div class="cart__content">
+        <div id="cart-items-wrapper">
+          <div id="cart-items" class="grid">
+            {products.map((p) => (
+              <ProductCard product={p} />
+            ))}
+          </div>
+
+          <div id="cart-empty" class="cart-empty">
+            <p>Your cart is empty</p>
+            <a href="/Store" class="btn btn--primary">Continue Shopping</a>
+          </div>
+        </div>
+
+        <aside id="cart-summary" class="cart-summary">
+          <h2>Order Summary</h2>
+          <div class="summary-row">
+            <span>Subtotal:</span>
+            <span id="subtotal">0.00 RON</span>
+          </div>
+          <div class="summary-row">
+            <span>Shipping:</span>
+            <span>Free</span>
+          </div>
+          <div class="summary-row summary-total">
+            <span>Total:</span>
+            <span id="total">0.00 RON</span>
+          </div>
+          <button id="checkout-btn" class="btn btn--primary btn--large">Proceed to Checkout</button>
+          <a href="/Store" class="btn btn--ghost">Continue Shopping</a>
+        </aside>
+      </div>
+    </div>
+  </section>
 </Layout>
+
+<style>
+  /* ========== Shell ========== */
+  .cart-page {
+    padding: 3rem 1.25rem;
+  }
+
+  .cart__container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .cart__header {
+    margin-bottom: 1.25rem;
+  }
+
+  .cart__title {
+    margin: 0 0 0.35rem;
+    font-size: 1.6rem;
+    color: var(--color-primary);
+  }
+
+  .cart__tagline {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  /* ========== Layout ========== */
+  .cart__content {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 2rem;
+  }
+
+  /* ========== Grid ========== */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+  }
+
+  /* ========== Empty Cart ========== */
+  .cart-empty {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--color-text-muted);
+  }
+
+  .cart-empty p {
+    margin: 0 0 2rem;
+    font-size: 1.2rem;
+  }
+
+  /* ========== Summary Sidebar ========== */
+  .cart-summary {
+    padding: 1.5rem;
+    background: color-mix(in oklab, var(--color-surface) 96%, black);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    height: fit-content;
+    position: sticky;
+    top: 2rem;
+  }
+
+  .cart-summary h2 {
+    margin: 0 0 1.5rem;
+    font-size: 1.2rem;
+    color: var(--color-primary);
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.95rem;
+  }
+
+  .summary-row:last-child {
+    border-bottom: none;
+  }
+
+  .summary-total {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 2px solid var(--color-primary);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--color-primary);
+  }
+
+  .btn {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text);
+    transition: all 0.2s ease;
+    width: 100%;
+    text-align: center;
+  }
+
+  .btn--primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: transparent;
+  }
+
+  .btn--primary:hover {
+    background: color-mix(in srgb, var(--color-primary) 85%, white 15%);
+  }
+
+  .btn--large {
+    padding: 1rem 1.5rem;
+    font-size: 1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .btn--ghost {
+    background: transparent;
+  }
+
+  .btn--ghost:hover {
+    background: color-mix(in oklab, var(--color-surface) 85%, black);
+  }
+
+  /* ========== Responsive ========== */
+  @media (max-width: 900px) {
+    .cart__content {
+      grid-template-columns: 1fr;
+    }
+
+    .grid {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .cart-summary {
+      position: static;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .cart__title {
+      font-size: 1.4rem;
+    }
+
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script type="module">
+  import { getCart } from '/js/cart.js';
+
+  function formatPrice(value) {
+    const formatter = new Intl.NumberFormat('ro-RO', {
+      style: 'currency',
+      currency: 'RON',
+      minimumFractionDigits: 2,
+    });
+    return formatter.format(value);
+  }
+
+  function updateCheckoutPage() {
+    try {
+      const grid = document.getElementById('cart-items');
+      const emptyState = document.getElementById('cart-empty');
+      const summary = document.getElementById('cart-summary');
+      const cards = grid ? grid.querySelectorAll('.card') : [];
+      const cart = getCart();
+      const cartIds = new Set(cart.map(item => item.id));
+
+      let visibleCount = 0;
+      let subtotal = 0;
+
+      // Filter cards: show only those in cart
+      cards.forEach((card) => {
+        const qtyControls = card.querySelector('.qty-controls');
+        const cardId = qtyControls ? Number(qtyControls.getAttribute('data-pid')) : null;
+        const isInCart = cardId && cartIds.has(cardId);
+
+        if (isInCart) {
+          card.style.display = '';
+          visibleCount++;
+          
+          const cartItem = cart.find(item => item.id === cardId);
+          if (cartItem) {
+            subtotal += (cartItem.priceValue || 0) * cartItem.qty;
+          }
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      // Show/hide empty state and summary
+      if (visibleCount === 0) {
+        if (grid) grid.style.display = 'none';
+        if (emptyState) emptyState.style.display = 'block';
+        if (summary) summary.style.display = 'none';
+      } else {
+        if (grid) grid.style.display = 'grid';
+        if (emptyState) emptyState.style.display = 'none';
+        if (summary) summary.style.display = 'block';
+      }
+
+      // Update summary totals
+      const subtotalEl = document.getElementById('subtotal');
+      const totalEl = document.getElementById('total');
+      if (subtotalEl) subtotalEl.textContent = formatPrice(subtotal);
+      if (totalEl) totalEl.textContent = formatPrice(subtotal);
+    } catch (err) {
+      console.error('Checkout page error:', err);
+    }
+  }
+
+  // Initial update
+  updateCheckoutPage();
+
+  // Listen for cart updates
+  window.addEventListener('cart-updated', updateCheckoutPage);
+</script>

@@ -36,6 +36,7 @@ const product = products.find((p) => p.id === pid);
 
             <div class="meta">
               {product.badge && <span class="badge">{product.badge}</span>}
+              <button class="fav-btn-detail" type="button" aria-label={`Adaugă ${product.name} la favorite`} data-pid={product.id} aria-pressed="false">♡</button>
               <h1 class="title">{product.name}</h1>
               <p class="sub">{product.category} • {product.size}{product.abv ? ` • ${product.abv}` : ''}</p>
 
@@ -46,7 +47,7 @@ const product = products.find((p) => p.id === pid);
 
               <div class="qty-row">
                 <label class="qty-label">Quantity *</label>
-                <div class="qty-controls" data-pid={product.id}>
+                <div class="qty-controls" data-pid={product.id} data-product={JSON.stringify(product)}>
                   <button type="button" class="qty-btn qty-decrease">−</button>
                   <input class="qty-input" type="number" value="1" min="1" aria-label="Cantitate" />
                   <button type="button" class="qty-btn qty-increase">+</button>
@@ -61,17 +62,27 @@ const product = products.find((p) => p.id === pid);
           <section class="product-desc">
             <p>{product.description}</p>
           </section>
-
           <script type="module">
-            const PRODUCT = JSON.parse(`{JSON.stringify(product)}`);
-            // Attach qty +/- immediately; import+call cart.addItem only when Add is clicked.
             (function(){
               const container = document.querySelector('.product');
               if (!container) return;
+              
+              const qtyControls = container.querySelector('.qty-controls');
+              const productData = qtyControls?.getAttribute('data-product');
+              let PRODUCT = null;
+              
+              try {
+                PRODUCT = JSON.parse(productData);
+              } catch (e) {
+                console.error('Failed to parse product data', e);
+                return;
+              }
+              
               const qtyInput = container.querySelector('.qty-input');
               const dec = container.querySelector('.qty-decrease');
               const inc = container.querySelector('.qty-increase');
               const add = container.querySelector('#add-to-cart');
+              const favBtn = container.querySelector('.fav-btn-detail');
 
               if (!qtyInput || !dec || !inc || !add) {
                 console.error('Product detail: missing expected controls', { qtyInput, dec, inc, add });
@@ -88,6 +99,15 @@ const product = products.find((p) => p.id === pid);
                   return null;
                 } catch (err) {
                   console.error('Product detail: failed to load cart module', err);
+                  return null;
+                }
+              }
+
+              async function loadFavoritesModule() {
+                try {
+                  return await import('/js/favorites.js');
+                } catch (err) {
+                  console.error('Product detail: failed to load favorites module', err);
                   return null;
                 }
               }
@@ -115,6 +135,34 @@ const product = products.find((p) => p.id === pid);
                 }
               });
 
+              // Handle favorite button
+              if (favBtn) {
+                favBtn.addEventListener('click', async (e) => {
+                  e.preventDefault();
+                  const favModule = await loadFavoritesModule();
+                  if (!favModule) return;
+
+                  const isFav = favModule.toggleFavorite(PRODUCT);
+                  favBtn.setAttribute('aria-pressed', String(isFav));
+                  if (isFav) {
+                    favBtn.textContent = '♥';
+                  } else {
+                    favBtn.textContent = '♡';
+                  }
+                });
+
+                // Initialize favorite button state
+                (async () => {
+                  const favModule = await loadFavoritesModule();
+                  if (!favModule || !PRODUCT) return;
+
+                  if (favModule.isFavorite(PRODUCT.id)) {
+                    favBtn.setAttribute('aria-pressed', 'true');
+                    favBtn.textContent = '♥';
+                  }
+                })();
+              }
+
               console.debug('Product detail: handlers attached', PRODUCT?.id, PRODUCT?.name);
             })();
           </script>
@@ -138,11 +186,15 @@ const product = products.find((p) => p.id === pid);
   .product { display: block; }
   .product-grid { display: grid; grid-template-columns: 1fr 480px; gap: 2rem; align-items: start; }
 
-  .media { border-radius: 8px; overflow: hidden; background: color-mix(in oklab, var(--color-surface) 96%, black); display:flex;align-items:center;justify-content:center;padding:1.25rem }
-  .media img { width:100%; max-width:640px; height:auto; object-fit:contain; display:block }
+  .media { border-radius: 8px; overflow: hidden; background: color-mix(in oklab, var(--color-surface) 96%, black); display:flex;align-items:center;justify-content:center;padding:0.75rem }
+  .media img { width:100%; max-width:350px; height:auto; object-fit:contain; display:block }
 
-  .meta { padding: 0; }
+  .meta { padding: 0; position: relative; }
   .badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.85rem; }
+
+  .fav-btn-detail { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--color-border); background: transparent; color: var(--color-primary); display: grid; place-items: center; font-size: 20px; cursor: pointer; transition: all 0.2s ease; }
+  .fav-btn-detail:hover { background: color-mix(in oklab, var(--color-primary) 10%, white); }
+  .fav-btn-detail[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); border-color: transparent; }
 
   .title { margin: 0.25rem 0 0.5rem; font-size: 2rem; color: var(--color-primary); font-weight:700 }
   .sub { margin: 0 0 1rem; color: var(--color-text-muted); }

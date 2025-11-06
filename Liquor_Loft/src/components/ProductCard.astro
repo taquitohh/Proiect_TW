@@ -61,6 +61,7 @@ const { product: p } = Astro.props;
       const dec = card.querySelector('.qty-decrease');
       const inc = card.querySelector('.qty-increase');
       const add = card.querySelector('.add-full');
+      const favBtn = card.querySelector('.fav-btn');
 
       if (!qtyInput || !dec || !inc || !add) {
         console.error('ProductCard: missing expected controls', { qtyInput, dec, inc, add });
@@ -95,11 +96,20 @@ const { product: p } = Astro.props;
         }
       }
 
+      async function loadFavoritesModule() {
+        try {
+          const mod = await import('/js/favorites.js');
+          return mod;
+        } catch (err) {
+          console.error('ProductCard: failed to load favorites module', err);
+          return null;
+        }
+      }
+
       if (dec && qtyInput) dec.addEventListener('click', () => {
         const current = qtyInput.value || '1';
         const next = Math.max(1, parseInt(String(current), 10) - 1);
         qtyInput.value = String(next);
-        // notify any listeners (e.g. visual bindings)
         qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
       });
       if (inc && qtyInput) inc.addEventListener('click', () => {
@@ -129,12 +139,51 @@ const { product: p } = Astro.props;
         }
       });
 
+      // Handle favorite button
+      if (favBtn) {
+        favBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const favModule = await loadFavoritesModule();
+          if (!favModule) return;
+
+          const meta = productMeta || loadProductMeta();
+          if (!meta || typeof meta.id === 'undefined') {
+            console.error('ProductCard: missing product meta for favorites');
+            return;
+          }
+
+          const isFav = favModule.toggleFavorite(meta);
+          favBtn.setAttribute('aria-pressed', String(isFav));
+          if (isFav) {
+            favBtn.textContent = '♥';
+            favBtn.classList.add('is-favorite');
+          } else {
+            favBtn.textContent = '♡';
+            favBtn.classList.remove('is-favorite');
+          }
+        });
+
+        // Initialize favorite button state
+        (async () => {
+          const favModule = await loadFavoritesModule();
+          if (!favModule) return;
+          const meta = productMeta || loadProductMeta();
+          if (!meta || typeof meta.id === 'undefined') return;
+
+          if (favModule.isFavorite(meta.id)) {
+            favBtn.setAttribute('aria-pressed', 'true');
+            favBtn.textContent = '♥';
+            favBtn.classList.add('is-favorite');
+          }
+        })();
+      }
+
       console.debug('ProductCard: handlers attached', productMeta?.id, productMeta?.name);
     })();
   </script>
 
 <style>
-  /* ========== Card ========== */
+  /* ========== Card Container ========== */
   .card {
     position: relative;
     background: color-mix(in oklab, var(--color-surface) 96%, black);
@@ -144,23 +193,34 @@ const { product: p } = Astro.props;
     box-shadow: var(--shadow-1);
     transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
     outline: none;
+    width: 220px;
+    height: auto;
+    min-height: 450px;
+    display: flex;
+    flex-direction: column;
   }
+
   .card:hover {
     transform: translateY(-2px);
     border-color: color-mix(in oklab, var(--color-primary) 40%, var(--color-border));
-    box-shadow: 0 10px 20px rgba(0,0,0,.35);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.35);
   }
+
+  /* ========== Link ========== */
   .card__link {
     display: block;
     color: inherit;
     text-decoration: none;
+    flex: 1;
   }
+
   .card__link:focus-visible {
     outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
     outline-offset: 2px;
     border-radius: 12px;
   }
 
+  /* ========== Badge ========== */
   .badge {
     position: absolute;
     top: 10px;
@@ -174,6 +234,7 @@ const { product: p } = Astro.props;
     border: 1px solid color-mix(in oklab, var(--color-primary) 60%, black);
   }
 
+  /* ========== Media (Product Image) ========== */
   .card__media {
     aspect-ratio: 4 / 5;
     position: relative;
@@ -181,7 +242,19 @@ const { product: p } = Astro.props;
       color-mix(in oklab, var(--color-primary) 35%, black) 0%,
       color-mix(in oklab, var(--color-surface) 85%, black) 60%,
       var(--color-surface) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
   }
+
+  .card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 1rem;
+  }
+
   .bottle {
     position: absolute;
     inset: 0;
@@ -189,106 +262,162 @@ const { product: p } = Astro.props;
     place-items: center;
     color: color-mix(in oklab, var(--color-text) 80%, black);
   }
+
   .icon {
     width: 64px;
     height: 64px;
   }
 
+  /* ========== Body (Title + Meta) ========== */
   .card__body {
-    display: grid;
-    gap: 0.5rem;
-    padding: 0.9rem 0.9rem 1rem;
+    display: block;
+    padding: 0.9rem;
   }
+
   .card__title {
     margin: 0;
     font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-primary);
   }
+
   .card__meta {
-    margin: 0;
+    margin: 0.5rem 0 0;
     color: var(--color-text-muted);
     font-size: 0.95rem;
   }
-  .card__footer {
+
+  /* ========== Favorite Button ========== */
+  .fav-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-primary);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .fav-btn:hover {
+    background: color-mix(in oklab, var(--color-primary) 10%, white);
+  }
+
+  .fav-btn[aria-pressed="true"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: transparent;
+  }
+
+  /* ========== Price ========== */
+  .price-wrap {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
     margin-top: 0.25rem;
+    padding: 0 0.9rem;
+  }
+
+  .price--old {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+    opacity: 0.9;
+    font-size: 0.95rem;
+  }
+
+  .price--current {
+    font-weight: 800;
+    color: var(--color-primary);
+    font-size: 1.05rem;
+  }
+
+  /* ========== Quantity Controls ========== */
+  .qty-row {
+    margin-top: 0.6rem;
+    padding: 0 0.9rem;
+    display: flex;
+    justify-content: center;
+  }
+
+  .qty-controls {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .price {
-    font-weight: 600;
-    color: var(--color-text);
-  }
-
-  .actions {
-    display: flex;
-    gap: 0.5rem;
-  }
-  .btn {
-    border-radius: 10px;
-    padding: 0.45rem 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
     border: 1px solid var(--color-border);
-    background: color-mix(in oklab, var(--color-surface) 92%, black);
-    color: var(--color-text);
-    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+    border-radius: 8px;
+    overflow: hidden;
+    min-width: 140px;
   }
-  .btn:hover {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    border-color: transparent;
-  }
-  .btn--primary {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    border-color: transparent;
-  }
-  .btn--primary:hover {
-    filter: brightness(1.05);
-  }
-  .btn--ghost {
+
+  .qty-btn {
+    width: 48px;
+    height: 40px;
+    border: none;
     background: transparent;
+    cursor: pointer;
+    font-size: 22px;
+    color: var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-family: var(--font-family, Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, Arial);
+    transition: all 0.2s ease;
   }
-  .btn:focus-visible {
-    outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
-    outline-offset: 2px;
+
+  .qty-btn:hover {
+    background: color-mix(in oklab, var(--color-primary) 10%, white);
   }
-  /* ====== New styles to match screenshot ====== */
-  .fav-btn{position:absolute;top:10px;right:10px;z-index:3;width:40px;height:40px;border-radius:10px;border:1px solid var(--color-border);background:transparent;color:var(--color-primary);display:grid;place-items:center;font-size:18px;cursor:pointer}
-  .fav-btn[aria-pressed="true"]{background:var(--color-primary);color:var(--color-on-primary);border-color:transparent}
 
-  .price-wrap{display:flex;gap:.6rem;align-items:baseline;margin-top:.25rem}
-  .price--old{color:var(--color-text-muted);text-decoration:line-through;opacity:.9}
-  .price--current{font-weight:800;color:var(--color-primary);font-size:1.05rem}
-
-  /* add horizontal padding so price, qty and button don't sit flush against the card's border */
-  .price-wrap{display:flex;gap:.6rem;align-items:baseline;margin-top:.25rem;padding:0 0.9rem}
-  .price--old{color:var(--color-text-muted);text-decoration:line-through;opacity:.9}
-  .price--current{font-weight:800;color:var(--color-primary);font-size:1.05rem}
-
-  /* Center quantity control and ensure +/- are visible */
-  .qty-row{margin-top:.6rem;padding:0 0.9rem;display:flex;justify-content:center}
-  .qty-controls{display:flex;align-items:center;border:1px solid var(--color-border);border-radius:8px;overflow:hidden;min-width:140px}
-  .qty-btn{width:48px;height:40px;border:none;background:transparent;cursor:pointer;font-size:22px;color:var(--color-primary);display:flex;align-items:center;justify-content:center;line-height:1;font-family:var(--font-family, Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, Arial)}
-  .qty-input{flex:1;text-align:center;padding:.45rem .6rem;border:0;font-weight:700;background:transparent;min-width:48px}
-
-  /* Hide native number input spinners (arrows) */
   .qty-input {
+    flex: 1;
+    text-align: center;
+    padding: 0.45rem 0.6rem;
+    border: 0;
+    font-weight: 700;
+    background: transparent;
+    min-width: 48px;
+    font-family: inherit;
     -moz-appearance: textfield;
     appearance: textfield;
   }
+
   .qty-input::-webkit-outer-spin-button,
   .qty-input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
 
-  .add-full{margin-top:.6rem;width:100%;padding:.9rem;border-radius:10px;font-size:1rem;font-weight:700;color:var(--color-on-primary);background:linear-gradient(90deg,var(--color-primary),color-mix(in oklab,var(--color-primary) 60%,black 10%));border:0}
+  /* ========== Add to Cart Button ========== */
+  .add-full {
+    margin-top: 0.6rem;
+    margin-left: 0.9rem;
+    margin-right: 0.9rem;
+    margin-bottom: 0.9rem;
+    width: calc(100% - 1.8rem);
+    padding: 0.9rem;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-on-primary);
+    background: linear-gradient(90deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 60%, black 10%));
+    border: 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
 
-  /* ensure Add button also has horizontal inset from card edges */
-  .add-full{padding-left:0.9rem;padding-right:0.9rem}
+  .add-full:hover {
+    filter: brightness(1.05);
+  }
 
-  /* make card body spacing match screenshot */
-  .card__body{display:block;padding:0.9rem}
+  .add-full:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+    outline-offset: 2px;
+  }
 </style>

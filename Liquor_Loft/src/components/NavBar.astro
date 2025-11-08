@@ -54,16 +54,16 @@ function isActive(href: string): boolean {
   /* ========== Navbar shell ========== */
   .navbar {
     background-color: var(--color-surface);
-    padding: 1rem 0;
-    /* make navbar non-fixed so its content remains tied to the page container/margins */
+    margin: 1rem 1.5rem;
+    padding: 1rem 1.5rem;
     position: static;
-    box-shadow: var(--shadow-1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    border-radius: 16px;
+    border: 1px solid var(--color-border);
   }
 
   /* ========== Layout ========== */
   .navbar-container {
-    /* center the inner content and keep the navbar background full-width; remove horizontal padding
-       so left/right groups sit flush against the container edges even when the viewport is very wide */
     max-width: 1200px;
     margin: 0 auto;
     padding: 0;

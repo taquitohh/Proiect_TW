@@ -1,5 +1,24 @@
 /* Cart Overlay Styles - Separated for clarity and maintainability */
 
+/* Backdrop - blur and color overlay */
+.cart-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 18, 20, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 9998;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.cart-overlay[aria-hidden="false"] ~ .cart-backdrop,
+.cart-backdrop.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* Cart overlay container */
 .cart-overlay {
   position: fixed;

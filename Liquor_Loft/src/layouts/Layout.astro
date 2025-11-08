@@ -320,11 +320,13 @@ import Footer from '../components/Footer.astro';
 
 		function open() {
 			overlay.setAttribute('aria-hidden', 'false');
+			backdrop.classList.add('active');
 			document.body.style.overflow = 'hidden';
 			render();
 		}
 		function close() {
 			overlay.setAttribute('aria-hidden', 'true');
+			backdrop.classList.remove('active');
 			document.body.style.overflow = '';
 		}
 
@@ -385,4 +387,29 @@ import Footer from '../components/Footer.astro';
 	}).catch((e) => {
 		console.error('cart module failed to load in layout', e);
 	});
+
+	// Cleanup old cart items with broken image URLs
+	(function cleanupOldCart() {
+		try {
+			const cartKey = 'll_cart_v1';
+			const raw = localStorage.getItem(cartKey);
+			if (!raw) return;
+			
+			const cart = JSON.parse(raw);
+			if (!Array.isArray(cart)) return;
+			
+			// Check if any items have old via.placeholder.com URLs
+			const hasOldUrls = cart.some(item => 
+				item.image && String(item.image).includes('via.placeholder.com')
+			);
+			
+			if (hasOldUrls) {
+				console.log('Cleaning up cart with old placeholder URLs...');
+				localStorage.removeItem(cartKey);
+				window.dispatchEvent(new CustomEvent('cart-updated'));
+			}
+		} catch (e) {
+			console.error('Cart cleanup failed:', e);
+		}
+	})();
 </script>

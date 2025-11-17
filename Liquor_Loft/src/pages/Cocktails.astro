@@ -1,35 +1,112 @@
 ---
-import Layout from '../layouts/Layout.astro';
+import CocktailLayout from '../layouts/CocktailLayout.astro';
+import CocktailIngredients from '../components/CocktailIngredients.astro';
+import CocktailGlass from '../components/CocktailGlass.astro';
+import CocktailRecipe from '../components/CocktailRecipe.astro';
+
+const ingredients = [
+  '50ml Gin',
+  '150ml Tonic water',
+  '2 ramuri proaspete de rozmarin',
+  '2 felii portocală',
+  'Gheață cuburi',
+  '1 felie portocală (garnitură)',
+  '1 ramuriță rozmarin (garnitură)'
+];
+
+const steps = [
+  'Umple un pahar highball cu cuburi de gheață.',
+  'Adaugă ramurile de rozmarin și feliile de portocală în pahar.',
+  'Toarnă gin-ul peste gheață.',
+  'Completează cu tonic water.',
+  'Amestecă ușor pentru a elibera aromele rozmarinului.',
+  'Decorează cu o felie de portocală și o ramură de rozmarin pe marginea paharului.',
+  'Servește imediat și savurează prospețimea!'
+];
 ---
 
-<Layout>
+<CocktailLayout backgroundImage="/cocktails_pictures/Gin_&_Tonic_cu_rozmarin_și_portocală/fundal.png">
   <section class="cocktails-page">
-    <div class="container">
-      <h1>Cocktails</h1>
-      <p>Pagină în construcție - va fi completată mai târziu</p>
+    <h1 class="cocktail-title">Gin & Tonic</h1>
+    <div class="cocktail-container">
+      <!-- Left: Ingredients -->
+      <CocktailIngredients ingredients={ingredients} />
+
+      <!-- Center: Glass -->
+      <CocktailGlass glassImage="/cocktails_pictures/Gin_&_Tonic_cu_rozmarin_și_portocală/pahar.png" />
+
+      <!-- Right: Recipe -->
+      <CocktailRecipe steps={steps} />
     </div>
   </section>
-</Layout>
+</CocktailLayout>
 
 <style>
+  /* Gin & Tonic Color Palette - Gin, tonic, rosemary, orange */
+  :root {
+    --gin-clear: #E8F5F7;
+    --gin-tonic: #C8E6F0;
+    --gin-ice: #B8DDE8;
+    --rosemary-green: #5C7F67;
+    --rosemary-dark: #3E5A47;
+    --orange-bright: #F4A261;
+    --orange-zest: #E76F51;
+  }
+
   .cocktails-page {
-    padding: 3rem 1.25rem;
-    min-height: 60vh;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
   }
 
-  .container {
-    max-width: 1200px;
-    margin: 0 auto;
+  .cocktail-title {
+    position: absolute;
+    top: 5rem;
+    left: 3rem;
+    color: var(--orange-bright);
+    font-size: 4.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-shadow: 0 8px 24px rgba(244, 162, 97, 0.6),
+                 0 4px 12px rgba(92, 127, 103, 0.4);
+    margin: 0;
+    z-index: 10;
   }
 
-  h1 {
-    color: var(--color-primary);
-    font-size: 2rem;
-    margin-bottom: 1rem;
+  .cocktail-container {
+    display: grid;
+    grid-template-columns: 1fr 0.5fr 1fr;
+    gap: 0;
+    max-width: 100%;
+    width: 100%;
+    align-items: center;
+    padding: 0 4rem;
+    margin: 0;
   }
 
-  p {
-    color: var(--color-text-muted);
-    font-size: 1.1rem;
+  @media (max-width: 1024px) {
+    .cocktail-title {
+      font-size: 3.5rem;
+      top: 4rem;
+      left: 2rem;
+    }
+
+    .cocktail-container {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .cocktail-title {
+      font-size: 2.5rem;
+      top: 3rem;
+      left: 1.5rem;
+    }
   }
 </style>

@@ -1,0 +1,77 @@
+---
+interface Props {
+  steps: string[];
+}
+
+const { steps } = Astro.props;
+---
+
+<div class="recipe-section">
+  <h2>Mod de preparare</h2>
+  <ol>
+    {steps.map((step) => (
+      <li>{step}</li>
+    ))}
+  </ol>
+</div>
+
+<style>
+  .recipe-section {
+    background: transparent;
+    padding: 1rem 1.5rem;
+    border-radius: 0;
+    backdrop-filter: none;
+    box-shadow: none;
+    clip-path: none;
+    padding-left: 3rem;
+    border: none;
+  }
+
+  .recipe-section h2 {
+    color: #F4A261;
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+    margin-top: 0;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-shadow: 0 2px 8px rgba(244, 162, 97, 0.4);
+    text-align: left;
+  }
+
+  .recipe-section ol {
+    padding-left: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .recipe-section li {
+    color: #E8F5F7;
+    font-size: 1rem;
+    padding: 0.35rem 0;
+    line-height: 1.6;
+  }
+
+  .recipe-section li::marker {
+    content: "";
+    color: #C8E6F0;
+    font-weight: 700;
+  }
+
+  @media (max-width: 1024px) {
+    .recipe-section {
+      clip-path: none;
+      padding: 2rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .recipe-section h2 {
+      font-size: 1.5rem;
+    }
+
+    .recipe-section li {
+      font-size: 1rem;
+    }
+  }
+</style>

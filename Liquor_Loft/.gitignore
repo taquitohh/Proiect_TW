@@ -22,3 +22,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# large video files
+public/videos/*.mp4
+public/videos/*.webm

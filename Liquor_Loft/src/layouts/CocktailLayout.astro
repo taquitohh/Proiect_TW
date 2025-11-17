@@ -1,0 +1,427 @@
+---
+import NavBar from '../components/NavBar.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+	backgroundImage?: string;
+}
+
+const { backgroundImage = '/cocktails_pictures/cuba_libre/fundal_drept.png' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<title>Liquor Loft - Cocktails</title>
+
+		<!-- Global font: Poppins (stylish, modern, readable) -->
+		<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+		
+		<!-- Cart Overlay Styles -->
+		<link rel="stylesheet" href="/css/cart-overlay.css">
+
+	</head>
+	<body>
+		<!-- Age Verification Overlay -->
+		<div class="age-verification-overlay" id="age-verification">
+			<div class="age-verification-content">
+				<h1 class="age-verification-title">Ai peste 18 ani?</h1>
+				<p class="age-verification-text">Trebuie să ai vârsta legală pentru a accesa acest site.</p>
+				<div class="age-verification-buttons">
+					<button class="age-btn age-btn-yes" id="age-yes">Da</button>
+					<button class="age-btn age-btn-no" id="age-no">Nu</button>
+				</div>
+			</div>
+		</div>
+
+		<img id="background" src={backgroundImage} alt="" fetchpriority="high" />
+		<NavBar />
+		<main id="page-content">
+			<slot />
+		</main>
+
+		<!-- Cart overlay: right-side panel + themed backdrop -->
+		<div class="cart-backdrop" id="cart-backdrop"></div>
+		<aside class="cart-overlay" id="cart-overlay" aria-hidden="true" role="dialog" aria-label="Shopping Cart" aria-modal="true">
+			<header class="cart-header">
+				<h2 class="cart-header__title">Cart</h2>
+				<button id="cart-close" class="cart-header__close" aria-label="Close cart">✕</button>
+			</header>
+			<section id="cart-items" class="cart-items"></section>
+			<footer class="cart-footer">
+				<div class="cart-total">
+					<span>Total:</span>
+					<span id="cart-total">0,00 RON</span>
+				</div>
+				<a href="/Cart" class="cart-checkout-btn">Go to Checkout</a>
+			</footer>
+		</aside>
+		<Footer />
+	</body>
+</html>
+
+<style>
+	/* ========== Age Verification Overlay ========== */
+	.age-verification-overlay {
+		position: fixed;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		background: color-mix(in oklab, var(--color-primary) 40%, black);
+		z-index: 10000;
+		display: none;
+		align-items: center;
+		justify-content: center;
+		opacity: 0;
+		transition: opacity 0.5s ease;
+	}
+
+	.age-verification-overlay.show {
+		display: flex;
+		opacity: 1;
+	}
+
+	.age-verification-overlay.hidden {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.age-verification-content {
+		text-align: center;
+		max-width: 500px;
+		padding: 3rem 2rem;
+	}
+
+	.age-verification-title {
+		font-size: 3rem;
+		font-weight: 800;
+		color: var(--color-on-primary);
+		margin: 0 0 1rem;
+		letter-spacing: 1px;
+	}
+
+	.age-verification-text {
+		font-size: 1.25rem;
+		color: var(--color-on-primary);
+		opacity: 0.9;
+		margin: 0 0 3rem;
+	}
+
+	.age-verification-buttons {
+		display: flex;
+		gap: 2rem;
+		justify-content: center;
+	}
+
+	.age-btn {
+		padding: 1.25rem 3rem;
+		font-size: 1.5rem;
+		font-weight: 700;
+		border: 3px solid var(--color-on-primary);
+		background: transparent;
+		color: var(--color-on-primary);
+		border-radius: 12px;
+		cursor: pointer;
+		transition: all 0.3s ease;
+		font-family: var(--font-sans);
+		letter-spacing: 1px;
+	}
+
+	.age-btn:hover {
+		background: var(--color-on-primary);
+		color: var(--color-primary);
+		transform: translateY(-3px);
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+	}
+
+	.age-btn:active {
+		transform: translateY(-1px);
+	}
+
+	@media (max-width: 600px) {
+		.age-verification-title {
+			font-size: 2rem;
+		}
+
+		.age-verification-text {
+			font-size: 1rem;
+		}
+
+		.age-verification-buttons {
+			flex-direction: column;
+			gap: 1rem;
+		}
+
+		.age-btn {
+			padding: 1rem 2rem;
+			font-size: 1.25rem;
+		}
+	}
+
+	@keyframes shake {
+		0%, 100% { transform: translateX(0); }
+		25% { transform: translateX(-10px); }
+		75% { transform: translateX(10px); }
+	}
+
+	/* 1) Design tokens */
+	:root {
+		/* Typography */
+		--font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif;
+
+		/* Theme: Burgundy & Gold */
+		--color-bg: #0E0A0A;
+		--color-surface: #1A1214;
+		--color-text: #F5EFE6;
+		--color-text-muted: #BFAEAB;
+		--color-primary: #7A1E2E;
+		--color-accent: #E0B85C;
+		--color-border: #2A1A1E;
+		--color-on-primary: #FFF3EA;
+
+		/* Effects */
+		--shadow-1: 0 2px 4px rgba(0, 0, 0, 0.3);
+	}
+
+	/* 2) Base reset */
+	html, body {
+		margin: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	/* 3) Base typography */
+	html {
+		font-family: var(--font-sans);
+		color-scheme: dark;
+	}
+
+	/* 4) Page background and text color */
+	body {
+		background-color: var(--color-bg);
+		color: var(--color-text);
+		min-height: 100vh;
+		display: flex;
+		flex-direction: column;
+	}
+
+	#page-content {
+		flex: 1 0 auto;
+	}
+
+	/* Global background image */
+	#background {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		z-index: -1;
+		object-fit: cover;
+		pointer-events: none;
+		user-select: none;
+		filter: brightness(0.4);
+	}
+
+	#background::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.5);
+		pointer-events: none;
+	}
+
+	/* 5) Rendering quality */
+	* {
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+</style>
+
+{import.meta.env.DEV && (
+	<style>
+		/* Hide Astro Dev Toolbar in development as a fallback */
+		astro-dev-toolbar,
+		#astro-dev-toolbar,
+		.astro-dev-toolbar {
+			display: none !important;
+		}
+	</style>
+)}
+
+<script>
+	// Age verification logic
+	const ageVerificationOverlay = document.getElementById('age-verification');
+	const yesButton = document.getElementById('age-yes');
+	const noButton = document.getElementById('age-no');
+
+	// Check if user has already verified
+	const hasVerified = localStorage.getItem('age-verified');
+
+	if (!hasVerified) {
+		ageVerificationOverlay?.classList.add('show');
+	}
+
+	yesButton?.addEventListener('click', () => {
+		localStorage.setItem('age-verified', 'true');
+		ageVerificationOverlay?.classList.remove('show');
+		ageVerificationOverlay?.classList.add('hidden');
+	});
+
+	noButton?.addEventListener('click', () => {
+		window.location.href = 'https://www.google.com';
+	});
+</script>
+
+<script type="module">
+	// Cart overlay behavior
+	import('/js/cart.js').then((cart) => {
+		const overlay = document.getElementById('cart-overlay');
+		const backdrop = document.getElementById('cart-backdrop');
+		const closeBtn = document.getElementById('cart-close');
+		const itemsEl = document.getElementById('cart-items');
+		const totalEl = document.getElementById('cart-total');
+
+		const fallbackFormatter = new Intl.NumberFormat('ro-RO', {
+			style: 'currency',
+			currency: 'RON',
+			minimumFractionDigits: 2,
+		});
+
+		const escapeHtml = (value) => String(value ?? '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+
+		const parsePriceValue = (value) => {
+			if (typeof cart.parseCartPrice === 'function') {
+				try {
+					return cart.parseCartPrice(value);
+				} catch (err) {
+					console.warn('cart.parseCartPrice failed in layout', err);
+				}
+			}
+			if (value == null) return 0;
+			const normalized = String(value)
+				.replace(/\u00A0/g, '')
+				.replace(/RON|lei|LEI|ron/gi, '')
+				.replace(/\s+/g, '')
+				.replace(/\./g, '')
+				.replace(/,/g, '.')
+				.replace(/[^0-9.\-]/g, '');
+			const num = Number(normalized);
+			return Number.isFinite(num) ? num : 0;
+		};
+
+		const formatPriceValue = (value) => {
+			if (typeof cart.formatCartPrice === 'function') {
+				try {
+					return cart.formatCartPrice(value);
+				} catch (err) {
+					console.warn('cart.formatCartPrice failed in layout', err);
+				}
+			}
+			const numeric = Number(value);
+			return fallbackFormatter.format(Number.isFinite(numeric) ? numeric : 0);
+		};
+
+		function render() {
+			const items = cart.getCart();
+			itemsEl.innerHTML = '';
+			if (!items || items.length === 0) {
+				itemsEl.innerHTML = '<p class="cart-empty">Your cart is empty</p>';
+				totalEl.textContent = formatPriceValue(0);
+				return;
+			}
+			for (const it of items) {
+				const row = document.createElement('div');
+				row.className = 'cart-item';
+				const basePrice = Number(it.priceValue);
+				const unitPriceValue = Number.isFinite(basePrice) ? basePrice : parsePriceValue(it.price);
+				const qtyValue = Math.max(1, Number(it.qty) || 1);
+				const lineTotalValue = unitPriceValue * qtyValue;
+				const hasImage = !!(it.image && String(it.image).trim().length);
+				const placeholderChar = ((it.name || 'LL').trim().charAt(0) || 'L').toUpperCase();
+				const thumbMarkup = hasImage
+					? `<img class="thumb-img" src="${escapeHtml(String(it.image))}" alt="${escapeHtml(it.name || 'Product image')}" />`
+					: `<div class="thumb-placeholder" aria-hidden="true">${escapeHtml(placeholderChar)}</div>`;
+				row.innerHTML = `
+					<div class="thumb">${thumbMarkup}</div>
+					<div class="meta">
+						<div class="name">${escapeHtml(it.name)}</div>
+						<div class="price-line">
+							<span class="price-unit">${formatPriceValue(unitPriceValue)}</span>
+							<span class="price-total">total (x${qtyValue}) ${formatPriceValue(lineTotalValue)}</span>
+						</div>
+						<div class="controls">
+							<div class="qty-controls">
+								<button type="button" class="ctrl ctrl-round dec" data-id="${it.id}" aria-label="Decrease quantity">−</button>
+								<span class="qty-value">${qtyValue}</span>
+								<button type="button" class="ctrl ctrl-round inc" data-id="${it.id}" aria-label="Increase quantity">+</button>
+							</div>
+							<button type="button" class="ctrl ctrl-remove remove" data-id="${it.id}">Remove</button>
+						</div>
+					</div>
+				`;
+				itemsEl.appendChild(row);
+			}
+			totalEl.textContent = formatPriceValue(cart.getTotal());
+		}
+
+		function open() {
+			overlay.setAttribute('aria-hidden', 'false');
+			backdrop.classList.add('active');
+			document.body.style.overflow = 'hidden';
+			render();
+		}
+
+		function close() {
+			overlay.setAttribute('aria-hidden', 'true');
+			backdrop.classList.remove('active');
+			document.body.style.overflow = '';
+		}
+
+		itemsEl.addEventListener('click', (e) => {
+			const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+			if (!btn) return;
+			if (btn.classList.contains('dec')) {
+				const id = btn.dataset.id;
+				const items = cart.getCart();
+				const found = items.find((x) => String(x.id) === String(id));
+				if (found) cart.updateItemQty(id, Math.max(1, found.qty - 1));
+			}
+			if (btn.classList.contains('inc')) {
+				const id = btn.dataset.id;
+				const items = cart.getCart();
+				const found = items.find((x) => String(x.id) === String(id));
+				if (found) cart.updateItemQty(id, found.qty + 1);
+			}
+			if (btn.classList.contains('remove')) {
+				const id = btn.dataset.id;
+				cart.removeItem(id);
+			}
+		});
+
+		window.addEventListener('cart-updated', () => render());
+		window.addEventListener('open-cart', () => open());
+
+		document.addEventListener('click', (e) => {
+			const a = e.target.closest && e.target.closest('[data-open-cart]');
+			if (a) {
+				e.preventDefault();
+				open();
+			}
+		});
+
+		backdrop.addEventListener('click', close);
+		closeBtn.addEventListener('click', close);
+
+		render();
+	}).catch((e) => {
+		console.error('cart module failed to load in layout', e);
+	});
+</script>

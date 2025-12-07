@@ -12,12 +12,38 @@ app.use(bodyParser.json());
 
 // --- Auth Routes ---
 
+// Password validation function
+function validatePassword(password) {
+  const errors = [];
+  
+  if (password.length < 8) {
+    errors.push('Parola trebuie să aibă minim 8 caractere');
+  }
+  if (!/[A-Z]/.test(password)) {
+    errors.push('Parola trebuie să conțină cel puțin o literă mare');
+  }
+  if (!/[a-z]/.test(password)) {
+    errors.push('Parola trebuie să conțină cel puțin o literă mică');
+  }
+  if (!/[0-9]/.test(password)) {
+    errors.push('Parola trebuie să conțină cel puțin o cifră');
+  }
+  
+  return errors;
+}
+
 // Register
 app.post('/api/register', async (req, res) => {
   const { username, password, email, nume, prenume } = req.body;
   
   if (!username || !password || !email) {
     return res.status(400).json({ error: 'Username, password and email are required' });
+  }
+
+  // Validate password strength
+  const passwordErrors = validatePassword(password);
+  if (passwordErrors.length > 0) {
+    return res.status(400).json({ error: passwordErrors.join('. ') });
   }
 
   try {

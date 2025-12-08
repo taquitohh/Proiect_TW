@@ -1,0 +1,19 @@
+{
+    "sqltools.connections": [
+        {
+            "mysqlOptions": {
+                "authProtocol": "default",
+                "enableSsl": "Disabled"
+            },
+            "ssh": "Disabled",
+            "previewLimit": 300,
+            "server": "localhost",
+            "port": 3306,
+            "driver": "MySQL",
+            "name": "Liquor_Loft",
+            "username": "liquor_user",
+            "password": "userpassword",
+            "database": "liquor_loft"
+        }
+    ]
+}

@@ -42,11 +42,11 @@ CREATE TABLE IF NOT EXISTS DETALII_COMANDA (
 
 -- Insert Products
 INSERT INTO PRODUSE (nume_produs, tip_bautura, volum_ml, pret, procent_alcool, brand, stoc) VALUES
-('Jack Daniel\'s Old No.7', 'whisky', 700, 129.99, 40.0, 'Jack Daniel\'s', 50),
+('Jack Daniels Old No.7', 'whisky', 700, 129.99, 40.0, 'Jack Daniels', 50),
 ('Jameson Irish Whiskey', 'whisky', 700, 99.50, 40.0, 'Jameson', 30),
 ('Chivas Regal 12', 'whisky', 700, 139.00, 40.0, 'Chivas', 20),
 ('Johnnie Walker Black Label', 'whisky', 700, 134.99, 40.0, 'Johnnie Walker', 25),
-('Ballantine\'s Finest', 'whisky', 700, 74.90, 40.0, 'Ballantine\'s', 60),
+('Ballantines Finest', 'whisky', 700, 74.90, 40.0, 'Ballantines', 60),
 ('Absolut Vodka', 'vodka', 700, 69.99, 40.0, 'Absolut', 45),
 ('Smirnoff Red Label', 'vodka', 700, 59.99, 37.5, 'Smirnoff', 35),
 ('Finlandia Vodka', 'vodka', 700, 66.00, 40.0, 'Finlandia', 40),
@@ -80,7 +80,7 @@ INSERT INTO PRODUSE (nume_produs, tip_bautura, volum_ml, pret, procent_alcool, b
 ('Murfatlar Chardonnay', 'vin', 750, 32.00, 13.0, 'Murfatlar', 65),
 ('Heineken', 'bere', 500, 5.50, 5.0, 'Heineken', 200),
 ('Ursus Premium', 'bere', 500, 4.80, 5.0, 'Ursus', 250),
-('Beck\'s', 'bere', 500, 5.20, 5.0, 'Beck\'s', 180),
+('Becks', 'bere', 500, 5.20, 5.0, 'Becks', 180),
 ('Corona Extra', 'bere', 355, 7.00, 4.5, 'Corona', 170),
 ('Peroni Nastro Azzurro', 'bere', 500, 6.50, 5.1, 'Peroni', 160),
 ('Guinness Draught', 'bere', 440, 8.00, 4.2, 'Guinness', 90),
@@ -91,5 +91,5 @@ INSERT INTO PRODUSE (nume_produs, tip_bautura, volum_ml, pret, procent_alcool, b
 ('Silva Dark', 'bere', 500, 5.20, 6.0, 'Silva', 180),
 ('Carlsberg', 'bere', 500, 5.50, 5.0, 'Carlsberg', 190),
 ('Holsten', 'bere', 500, 4.70, 5.0, 'Holsten', 170),
-('Becks Green Lemon', 'bere', 500, 5.00, 2.5, 'Beck\'s', 150),
+('Becks Green Lemon', 'bere', 500, 5.00, 2.5, 'Becks', 150),
 ('Radler Ursus Grapefruit', 'bere', 500, 4.00, 2.0, 'Ursus', 160);

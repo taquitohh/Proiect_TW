@@ -93,3 +93,5 @@ INSERT INTO PRODUSE (nume_produs, tip_bautura, volum_ml, pret, procent_alcool, b
 ('Holsten', 'bere', 500, 4.70, 5.0, 'Holsten', 170),
 ('Becks Green Lemon', 'bere', 500, 5.00, 2.5, 'Becks', 150),
 ('Radler Ursus Grapefruit', 'bere', 500, 4.00, 2.0, 'Ursus', 160);
+
+

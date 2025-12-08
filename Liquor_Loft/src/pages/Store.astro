@@ -1,7 +1,68 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ProductCard from '../components/ProductCard.astro';
-import products from '../data/products';
+import fallbackProducts, { type Product } from '../data/products';
+
+// Prefer API data, but fall back to the local seed list so the page still renders.
+const API_BASE = import.meta.env.PUBLIC_API_BASE_URL || 'http://localhost:3001';
+
+const formatPrice = (value: unknown) => {
+	if (typeof value === 'number') {
+		return new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' }).format(value);
+	}
+	return typeof value === 'string' ? value : '';
+};
+
+type ApiProduct = {
+	id_produs?: number;
+	id?: number;
+	nume_produs?: string;
+	name?: string;
+	tip_bautura?: string;
+	category?: string;
+	volum_ml?: number;
+	size?: string;
+	procent_alcool?: number;
+	abv?: string;
+	pret?: number | string;
+	price?: string;
+	imagine_url?: string;
+	image?: string;
+	descriere?: string;
+	description?: string;
+	badge?: string;
+};
+
+const mapProduct = (item: ApiProduct) => ({
+  id: (item.id_produs ?? item.id ?? 0) as number,
+	name: item.nume_produs ?? item.name ?? 'Produs fără nume',
+	category: item.tip_bautura ?? item.category ?? 'Băutură',
+	size: item.volum_ml ? `${item.volum_ml} ml` : item.size ?? '—',
+	abv: item.procent_alcool ? `${item.procent_alcool}%` : item.abv,
+	price: formatPrice(item.pret ?? item.price),
+	image: item.imagine_url ?? item.image,
+	description: item.descriere ?? item.description,
+	badge: item.badge,
+});
+
+let loadError = '';
+let products: Product[] = fallbackProducts;
+
+try {
+	const res = await fetch(`${API_BASE}/api/products`);
+	if (!res.ok) {
+		throw new Error(`API response ${res.status}`);
+	}
+	const data = await res.json();
+	if (Array.isArray(data) && data.length > 0) {
+		products = data.map(mapProduct);
+	} else {
+		loadError = 'Nu am primit produse din API, afișăm lista locală.';
+	}
+} catch (err) {
+	console.error('Eroare la încărcarea produselor din API', err);
+	loadError = 'Nu am putut încărca produsele din API. Am afișat lista locală.';
+}
 ---
 
 <Layout>
@@ -11,6 +72,8 @@ import products from '../data/products';
 				<h1 id="store-title" class="store__title">Magazin</h1>
 				<p class="store__tagline">Selecții rafinate pentru barul tău de acasă. Livrare rapidă. Exclusiv online.</p>
 			</header>
+
+			{loadError && <p class="store__alert" role="status">{loadError}</p>}
 
 					<div class="grid">
 						{products.map((p) => (
@@ -54,6 +117,15 @@ import products from '../data/products';
 	@media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
 
 		/* Card styles moved into ProductCard component */
+
+	.store__alert {
+		margin: 0 0 1rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--color-border);
+		border-radius: 10px;
+		background: color-mix(in oklab, var(--color-surface) 94%, black);
+		color: var(--color-text-muted);
+	}
 
 	/* ========== Responsive tweaks ========== */
 	@media (max-width: 900px) {

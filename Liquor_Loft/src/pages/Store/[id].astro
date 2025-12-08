@@ -1,13 +1,67 @@
 ---
+export const prerender = false;
 import Layout from '../../layouts/Layout.astro';
-import products from '../../data/products';
-// Provide static paths for product detail pages
-export async function getStaticPaths() {
-  return products.map((p) => ({ params: { id: String(p.id) } }));
-}
+import fallbackProducts, { type Product } from '../../data/products';
+
+const API_BASE = import.meta.env.PUBLIC_API_BASE_URL || 'http://localhost:3001';
+
+const formatPrice = (value: unknown) => {
+  if (typeof value === 'number') {
+    return new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' }).format(value);
+  }
+  return typeof value === 'string' ? value : '';
+};
+
+type ApiProduct = {
+  id_produs?: number;
+  id?: number;
+  nume_produs?: string;
+  name?: string;
+  tip_bautura?: string;
+  category?: string;
+  volum_ml?: number;
+  size?: string;
+  procent_alcool?: number;
+  abv?: string;
+  pret?: number | string;
+  price?: string;
+  imagine_url?: string;
+  image?: string;
+  descriere?: string;
+  description?: string;
+  badge?: string;
+};
+
+const mapProduct = (item: ApiProduct) => ({
+  id: (item.id_produs ?? item.id ?? 0) as number,
+  name: item.nume_produs ?? item.name ?? 'Produs fără nume',
+  category: item.tip_bautura ?? item.category ?? 'Băutură',
+  size: item.volum_ml ? `${item.volum_ml} ml` : item.size ?? '—',
+  abv: item.procent_alcool ? `${item.procent_alcool}%` : item.abv,
+  price: formatPrice(item.pret ?? item.price),
+  image: item.imagine_url ?? item.image,
+  description: item.descriere ?? item.description,
+  badge: item.badge,
+});
+
 const { id } = Astro.params;
 const pid = Number(id);
-const product = products.find((p) => p.id === pid);
+let loadError = '';
+let product: Product | undefined = fallbackProducts.find((p) => p.id === pid);
+
+try {
+  const res = await fetch(`${API_BASE}/api/products/${pid}`);
+  if (!res.ok) {
+    throw new Error(`API response ${res.status}`);
+  }
+  const data = await res.json();
+  product = mapProduct(data);
+} catch (err) {
+  console.error('Eroare la încărcarea produsului din API', err);
+  loadError = product
+    ? 'Nu am putut încărca produsul din API. Afișăm varianta locală.'
+    : 'Nu am putut încărca produsul din API.';
+}
 ---
 
 <Layout>
@@ -16,6 +70,8 @@ const product = products.find((p) => p.id === pid);
       {product ? (
         <article class="product">
           <a class="back" href="/Store">← Înapoi la Magazin</a>
+
+          {loadError && <p class="product__alert" role="status">{loadError}</p>}
 
           <div class="product-grid">
             <div class="media">
@@ -169,6 +225,7 @@ const product = products.find((p) => p.id === pid);
         </article>
       ) : (
         <section class="notfound">
+          {loadError && <p class="product__alert" role="status">{loadError}</p>}
           <h1>Produs inexistent</h1>
           <p>Ne pare rău, produsul căutat nu există sau a fost mutat. <a href="/Store">Înapoi la Magazin</a>.</p>
         </section>
@@ -181,6 +238,15 @@ const product = products.find((p) => p.id === pid);
   .product-page { padding: 2.25rem 1.25rem; }
   .container { max-width: 1200px; margin: 0 auto; }
   .back { display: inline-block; margin-bottom: 1rem; color: var(--color-primary); text-decoration: none; }
+
+  .product__alert {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--color-surface) 94%, black);
+    color: var(--color-text-muted);
+  }
 
   /* main two-column product layout: big image left, details right */
   .product { display: block; }

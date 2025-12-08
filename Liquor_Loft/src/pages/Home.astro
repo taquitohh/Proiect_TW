@@ -1,7 +1,67 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ProductCard from '../components/ProductCard.astro';
-import products from '../data/products';
+import fallbackProducts, { type Product } from '../data/products';
+
+const API_BASE = import.meta.env.PUBLIC_API_BASE_URL || 'http://localhost:3001';
+
+const formatPrice = (value: unknown) => {
+  if (typeof value === 'number') {
+    return new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' }).format(value);
+  }
+  return typeof value === 'string' ? value : '';
+};
+
+type ApiProduct = {
+  id_produs?: number;
+  id?: number;
+  nume_produs?: string;
+  name?: string;
+  tip_bautura?: string;
+  category?: string;
+  volum_ml?: number;
+  size?: string;
+  procent_alcool?: number;
+  abv?: string;
+  pret?: number | string;
+  price?: string;
+  imagine_url?: string;
+  image?: string;
+  descriere?: string;
+  description?: string;
+  badge?: string;
+};
+
+const mapProduct = (item: ApiProduct) => ({
+  id: (item.id_produs ?? item.id ?? 0) as number,
+  name: item.nume_produs ?? item.name ?? 'Produs fără nume',
+  category: item.tip_bautura ?? item.category ?? 'Băutură',
+  size: item.volum_ml ? `${item.volum_ml} ml` : item.size ?? '—',
+  abv: item.procent_alcool ? `${item.procent_alcool}%` : item.abv,
+  price: formatPrice(item.pret ?? item.price),
+  image: item.imagine_url ?? item.image,
+  description: item.descriere ?? item.description,
+  badge: item.badge,
+});
+
+let loadError = '';
+let products: Product[] = fallbackProducts.slice(0, 8);
+
+try {
+  const res = await fetch(`${API_BASE}/api/products`);
+  if (!res.ok) {
+    throw new Error(`API response ${res.status}`);
+  }
+  const data = await res.json();
+  if (Array.isArray(data) && data.length > 0) {
+    products = data.map(mapProduct).slice(0, 8);
+  } else {
+    loadError = 'Nu am primit produse din API, afișăm o selecție locală.';
+  }
+} catch (err) {
+  console.error('Eroare la încărcarea produselor pentru Home', err);
+  loadError = 'Nu am putut încărca produsele din API. Afișăm o selecție locală.';
+}
 ---
 
 <Layout>
@@ -69,6 +129,8 @@ import products from '../data/products';
     <div class="store-container">
       <h2 class="store-title">Explorează Colecția Noastră</h2>
       <p class="store-subtitle">Descoperă spiriturile premium selectate special pentru tine</p>
+
+      {loadError && <p class="store-alert" role="status">{loadError}</p>}
       
       <div class="slideshow-wrapper">
         <!-- Previous Arrow -->
@@ -343,6 +405,17 @@ import products from '../data/products';
     color: var(--color-text-muted);
     text-align: center;
     margin: 0 0 3rem;
+  }
+
+  .store-alert {
+    max-width: 720px;
+    margin: 0 auto 2rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--color-surface) 94%, black);
+    color: var(--color-text-muted);
+    text-align: center;
   }
 
   /* Slideshow */

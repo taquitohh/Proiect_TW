@@ -95,3 +95,4 @@ INSERT INTO PRODUSE (nume_produs, tip_bautura, volum_ml, pret, procent_alcool, b
 ('Radler Ursus Grapefruit', 'bere', 500, 4.00, 2.0, 'Ursus', 160);
 
 
+SELECT * FROM UTILIZATORI;

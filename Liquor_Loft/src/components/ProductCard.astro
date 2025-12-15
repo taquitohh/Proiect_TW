@@ -272,6 +272,7 @@ const { product: p } = Astro.props;
   .card__body {
     display: block;
     padding: 0.9rem;
+    min-height: 70px; /* Fixed height to keep cards uniform */
   }
 
   .card__title {
@@ -279,12 +280,20 @@ const { product: p } = Astro.props;
     font-size: 1.05rem;
     font-weight: 700;
     color: var(--color-primary);
+    /* Truncate to single line */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .card__meta {
     margin: 0.5rem 0 0;
     color: var(--color-text-muted);
-    font-size: 0.95rem;
+    font-size: 0.85rem;
+    /* Truncate to single line */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* ========== Favorite Button ========== */

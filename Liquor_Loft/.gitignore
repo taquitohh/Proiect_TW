@@ -26,3 +26,7 @@ pnpm-debug.log*
 # large video files
 public/videos/*.mp4
 public/videos/*.webm
+
+# large home page images
+public/home_page/*.jpg
+public/home_page/*.png

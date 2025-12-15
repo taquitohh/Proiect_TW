@@ -75,12 +75,14 @@ import Layout from '../layouts/Layout.astro';
 	</section>
 
 		<script>
+		const API_BASE = 'http://localhost:3001';
+
 		// Tab switching and password visibility toggles (client-only)
 		document.addEventListener('DOMContentLoaded', () => {
 					const tabLogin = document.getElementById('tab-login');
 					const tabSignup = document.getElementById('tab-signup');
-					const panelLogin = document.getElementById('panel-login');
-					const panelSignup = document.getElementById('panel-signup');
+					const panelLogin = document.getElementById('panel-login') as HTMLFormElement;
+					const panelSignup = document.getElementById('panel-signup') as HTMLFormElement;
 
 					// Ensure elements exist before wiring behavior
 					if (!(tabLogin && tabSignup && panelLogin && panelSignup)) return;
@@ -120,6 +122,124 @@ import Layout from '../layouts/Layout.astro';
 							const labelHide = 'Ascunde parola';
 							btn.setAttribute('aria-label', isPw ? labelHide : labelShow);
 				});
+			});
+
+			// ========== LOGIN FORM SUBMISSION ==========
+			panelLogin.addEventListener('submit', async (e) => {
+				e.preventDefault();
+				const email = (document.getElementById('login-email') as HTMLInputElement).value.trim();
+				const password = (document.getElementById('login-password') as HTMLInputElement).value;
+
+				// Extract username from email (before @)
+				const username = email.includes('@') ? email.split('@')[0] : email;
+
+				try {
+					const res = await fetch(`${API_BASE}/api/login`, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ username, password })
+					});
+
+					const data = await res.json();
+
+					if (!res.ok) {
+						alert(data.error || 'Eroare la autentificare');
+						return;
+					}
+
+					// Save user to localStorage
+					localStorage.setItem('user', JSON.stringify(data.user));
+					alert('Autentificare reușită! Bine ai venit, ' + data.user.username);
+					window.location.href = '/';
+				} catch (err) {
+					console.error('Login error:', err);
+					alert('Eroare de conexiune la server');
+				}
+			});
+
+			// ========== VALIDATION FUNCTIONS ==========
+			function validateName(name: string, fieldName: string): string | null {
+				if (name.length < 2) {
+					return `${fieldName} trebuie să aibă minim 2 caractere`;
+				}
+				if (!/^[a-zA-ZăâîșțĂÂÎȘȚ\-\s]+$/.test(name)) {
+					return `${fieldName} poate conține doar litere`;
+				}
+				return null;
+			}
+
+			function validateEmail(email: string): string | null {
+				const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+				if (!emailRegex.test(email)) {
+					return 'Emailul trebuie să aibă un format valid (ex: nume@domeniu.com)';
+				}
+				return null;
+			}
+
+			function validatePassword(password: string): string | null {
+				if (password.length < 8) {
+					return 'Parola trebuie să aibă minim 8 caractere';
+				}
+				return null;
+			}
+
+			// ========== SIGNUP FORM SUBMISSION ==========
+			panelSignup.addEventListener('submit', async (e) => {
+				e.preventDefault();
+				const firstName = (document.getElementById('signup-first') as HTMLInputElement).value.trim();
+				const lastName = (document.getElementById('signup-last') as HTMLInputElement).value.trim();
+				const email = (document.getElementById('signup-email') as HTMLInputElement).value.trim();
+				const password = (document.getElementById('signup-password') as HTMLInputElement).value;
+
+				// Frontend validation
+				const errors: string[] = [];
+				
+				const firstNameError = validateName(firstName, 'Numele');
+				if (firstNameError) errors.push(firstNameError);
+				
+				const lastNameError = validateName(lastName, 'Prenumele');
+				if (lastNameError) errors.push(lastNameError);
+				
+				const emailError = validateEmail(email);
+				if (emailError) errors.push(emailError);
+				
+				const passwordError = validatePassword(password);
+				if (passwordError) errors.push(passwordError);
+
+				if (errors.length > 0) {
+					alert(errors.join('\n'));
+					return;
+				}
+
+				// Extract username from email (before @)
+				const username = email.split('@')[0];
+
+				try {
+					const res = await fetch(`${API_BASE}/api/register`, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							username,
+							password,
+							email,
+							nume: firstName,
+							prenume: lastName
+						})
+					});
+
+					const data = await res.json();
+
+					if (!res.ok) {
+						alert(data.error || 'Eroare la înregistrare');
+						return;
+					}
+
+					alert('Cont creat cu succes! Te poți autentifica acum.');
+					showLogin();
+				} catch (err) {
+					console.error('Signup error:', err);
+					alert('Eroare de conexiune la server');
+				}
 			});
 		});
 	</script>

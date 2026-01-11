@@ -236,7 +236,7 @@ const { product: p } = Astro.props;
 
   /* ========== Media (Product Image) ========== */
   .card__media {
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 3 / 4;
     position: relative;
     background: radial-gradient(120% 120% at 30% 30%,
       color-mix(in oklab, var(--color-primary) 35%, black) 0%,
@@ -251,8 +251,8 @@ const { product: p } = Astro.props;
   .card__media img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    padding: 1rem;
+    object-fit: cover;
+    padding: 0;
   }
 
   .bottle {

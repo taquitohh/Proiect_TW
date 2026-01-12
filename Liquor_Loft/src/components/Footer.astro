@@ -45,7 +45,11 @@ const year = new Date().getFullYear();
 	</div>
 
 	<div class="footer__bottom">
-		<p>© {year} Liquor Loft. Toate drepturile rezervate. Caldararu Denisa Elena Gr. 631AB</p>
+		<p class="footer__copy">
+			<span class="footer__copy-line">© {year} Liquor Loft.</span>
+			<span class="footer__copy-line">Toate drepturile rezervate.</span>
+			<span class="footer__copy-line">Caldararu Denisa Elena Gr. 631AB</span>
+		</p>
 		<ul class="legal">
 			<li><a href="#">Termeni</a></li>
 			<li><a href="#">Confidențialitate</a></li>
@@ -160,6 +164,19 @@ const year = new Date().getFullYear();
 		max-width: 1200px;
 		margin: 0 auto;
 		color: var(--color-text-muted);
+	}
+
+	.footer__copy {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin: 0;
+		font-size: 0.85rem;
+		letter-spacing: 0.02em;
+	}
+
+	.footer__copy-line {
+		display: inline-block;
 	}
 	.legal {
 		list-style: none;

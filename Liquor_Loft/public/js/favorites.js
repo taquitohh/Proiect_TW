@@ -53,7 +53,7 @@ export async function addFavorite(product) {
   saveFavorites(favorites);
   
   // Sync with server if logged in
-  const userStr = localStorage.getItem('user');
+  const userStr = sessionStorage.getItem('user');
   if (userStr && userStr !== 'null') {
     try {
       const user = JSON.parse(userStr);
@@ -84,7 +84,7 @@ export async function removeFavorite(productId) {
   saveFavorites(filtered);
   
   // Sync with server if logged in
-  const userStr = localStorage.getItem('user');
+  const userStr = sessionStorage.getItem('user');
   if (userStr && userStr !== 'null') {
     try {
       const user = JSON.parse(userStr);
@@ -117,7 +117,7 @@ export async function toggleFavorite(product) {
 }
 
 export async function syncFavoritesWithServer() {
-  const userStr = localStorage.getItem('user');
+  const userStr = sessionStorage.getItem('user');
   if (!userStr || userStr === 'null') return;
   
   try {

@@ -34,8 +34,8 @@ import Layout from '../layouts/Layout.astro';
     const API_BASE = 'http://localhost:3001';
 
     async function loadAccountData() {
-      const userStr = localStorage.getItem('user');
-      console.log('Account: userStr from localStorage:', userStr);
+      const userStr = sessionStorage.getItem('user');
+      console.log('Account: userStr from sessionStorage:', userStr);
       
       if (!userStr || userStr === 'null') {
         console.warn('Account: No user found, redirecting to login');
@@ -49,7 +49,7 @@ import Layout from '../layouts/Layout.astro';
         if (!user || !user.id) throw new Error('Invalid user data');
       } catch (e) {
         console.error('Account: Failed to parse user data', e);
-        localStorage.removeItem('user');
+        sessionStorage.removeItem('user');
         window.location.href = '/Log';
         return;
       }
@@ -58,8 +58,8 @@ import Layout from '../layouts/Layout.astro';
 
       // Sync latest data from server
       try {
-        const cartMod = await import('/src/scripts/cart.js');
-        const favMod = await import('/src/scripts/favorites.js');
+        const cartMod = await import('../scripts/cart.js');
+        const favMod = await import('../scripts/favorites.js');
         
         const syncCart = cartMod.syncWithServer || (cartMod.default && cartMod.default.syncWithServer);
         const syncFavs = favMod.syncFavoritesWithServer || (favMod.default && favMod.default.syncFavoritesWithServer);
@@ -130,7 +130,7 @@ import Layout from '../layouts/Layout.astro';
             if (orders.length === 0) {
               ordersListContainer.innerHTML = '<p>Nu ai nicio comandă plasată încă.</p>';
             } else {
-              ordersListContainer.innerHTML = orders.map((order) => `
+              ordersListContainer.innerHTML = orders.map((order: any) => `
                 <div class="order-card">
                   <div class="order-header">
                     <span class="order-id">Comanda #${order.id_comanda || '?'}</span>
@@ -138,7 +138,7 @@ import Layout from '../layouts/Layout.astro';
                     <span class="order-status status-${order.status === 'plasată' ? 'placed' : order.status === 'livrată' ? 'delivered' : 'cancelled'}">${order.status}</span>
                   </div>
                   <div class="order-items">
-                    ${(order.items || []).map((item) => `
+                    ${(order.items || []).map((item: any) => `
                       <div class="order-item">
                         <span>${item.nume_produs} x ${item.cantitate}</span>
                         <span>${(Number(item.pret_unitar || 0) * Number(item.cantitate || 0)).toFixed(2)} RON</span>
@@ -146,7 +146,7 @@ import Layout from '../layouts/Layout.astro';
                     `).join('')}
                   </div>
                   <div class="order-total">
-                    <strong>Total: ${(order.items || []).reduce((sum, item) => sum + (Number(item.pret_unitar || 0) * Number(item.cantitate || 0)), 0).toFixed(2)} RON</strong>
+                    <strong>Total: ${(order.items || []).reduce((sum: number, item: any) => sum + (Number(item.pret_unitar || 0) * Number(item.cantitate || 0)), 0).toFixed(2)} RON</strong>
                   </div>
                 </div>
               `).join('');

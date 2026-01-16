@@ -144,13 +144,13 @@ import Layout from '../layouts/Layout.astro';
 						return;
 					}
 
-					// Save user to localStorage
-					localStorage.setItem('user', JSON.stringify(data.user));
+					// Save user to sessionStorage for session-only persistence
+					sessionStorage.setItem('user', JSON.stringify(data.user));
 					
 					// Important: Sync cart and favorites from server upon login
 					try {
-						const cartMod = await import('/src/scripts/cart.js');
-						const favMod = await import('/src/scripts/favorites.js');
+						const cartMod = await import('../scripts/cart.js');
+						const favMod = await import('../scripts/favorites.js');
 						
 						const syncCart = cartMod.syncWithServer || (cartMod.default && cartMod.default.syncWithServer);
 						const syncFavs = favMod.syncFavoritesWithServer || (favMod.default && favMod.default.syncFavoritesWithServer);

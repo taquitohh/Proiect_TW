@@ -68,7 +68,7 @@ function write(cart) {
     window.dispatchEvent(new CustomEvent('cart-updated', { detail: { cart: normalized } }));
     
     // Sync with server if logged in
-    const userStr = localStorage.getItem('user');
+    const userStr = sessionStorage.getItem('user');
     if (userStr && userStr !== 'null') {
       try {
         const user = JSON.parse(userStr);
@@ -92,7 +92,7 @@ function write(cart) {
 }
 
 export async function syncWithServer() {
-  const userStr = localStorage.getItem('user');
+  const userStr = sessionStorage.getItem('user');
   if (!userStr || userStr === 'null') return;
   
   try {

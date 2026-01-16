@@ -231,7 +231,7 @@ import products from '../data/products';
 </style>
 
 <script type="module">
-  import { getCart } from '/src/scripts/cart.js';
+  import { getCart } from '../scripts/cart.js';
 
   function formatPrice(value) {
     const formatter = new Intl.NumberFormat('ro-RO', {
@@ -365,7 +365,7 @@ import products from '../data/products';
 
   // Handle checkout
   document.getElementById('checkout-btn')?.addEventListener('click', async () => {
-    const userStr = localStorage.getItem('user');
+    const userStr = sessionStorage.getItem('user');
     if (!userStr) {
       alert('Vă rugăm să vă autentificați pentru a plasa o comandă.');
       window.location.href = '/Log';

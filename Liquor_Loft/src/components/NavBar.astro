@@ -54,7 +54,7 @@ function isActive(href: string): boolean {
   function updateAuthUI() {
     const authText = document.getElementById('nav-auth-text');
     const loginLink = document.getElementById('nav-login-link') as HTMLAnchorElement;
-    const userStr = localStorage.getItem('user');
+    const userStr = sessionStorage.getItem('user');
 
     if (userStr && authText && loginLink) {
       try {
@@ -80,7 +80,7 @@ function isActive(href: string): boolean {
             
             document.getElementById('nav-logout-btn')?.addEventListener('click', (e) => {
               e.preventDefault();
-              localStorage.removeItem('user');
+              sessionStorage.removeItem('user');
               localStorage.removeItem('ll_cart_v1');
               localStorage.removeItem('liquor_loft_favorites');
               window.location.href = '/Log';

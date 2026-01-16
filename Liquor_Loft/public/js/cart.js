@@ -66,8 +66,58 @@ function write(cart) {
     const normalized = cart.map(normalizeItem);
     localStorage.setItem(KEY, JSON.stringify(normalized));
     window.dispatchEvent(new CustomEvent('cart-updated', { detail: { cart: normalized } }));
+    
+    // Sync with server if logged in
+    const userStr = localStorage.getItem('user');
+    if (userStr && userStr !== 'null') {
+      try {
+        const user = JSON.parse(userStr);
+        if (user && user.id) {
+          fetch(`http://localhost:3001/api/cart/sync`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: user.id,
+              items: normalized.map(i => ({ productId: i.id, quantity: i.qty }))
+            })
+          }).catch(err => console.error('Cart sync error:', err));
+        }
+      } catch (parseErr) {
+        console.error('Error parsing user for sync:', parseErr);
+      }
+    }
   } catch (e) {
     console.error('cart.write error', e);
+  }
+}
+
+export async function syncWithServer() {
+  const userStr = localStorage.getItem('user');
+  if (!userStr || userStr === 'null') return;
+  
+  try {
+    const user = JSON.parse(userStr);
+    if (!user || !user.id) return;
+
+    const res = await fetch(`http://localhost:3001/api/cart/${user.id}`);
+    if (res.ok) {
+      const serverCart = await res.json();
+      const normalized = serverCart.map(item => ({
+        id: item.id_produs,
+        name: item.nume_produs,
+        priceValue: Number(item.pret),
+        price: RON_FORMATTER.format(Number(item.pret)),
+        image: item.imagine_url,
+        qty: item.cantitate
+      }));
+      
+      // Merge logic: If local cart has items, we might want to keep them?
+      // For now, let's follow the user's request: server is source of truth after login
+      localStorage.setItem(KEY, JSON.stringify(normalized));
+      window.dispatchEvent(new CustomEvent('cart-updated', { detail: { cart: normalized } }));
+    }
+  } catch (err) {
+    console.error('Error syncing cart from server:', err);
   }
 }
 

@@ -83,7 +83,7 @@ const { product: p } = Astro.props;
 
       async function loadCartModule() {
         try {
-          const mod = await import('/js/cart.js');
+          const mod = await import('/src/scripts/cart.js');
           const api = mod && (mod.addItem ? mod : mod.default ? mod.default : null);
           if (api && typeof api.addItem === 'function') {
             return api;
@@ -98,7 +98,7 @@ const { product: p } = Astro.props;
 
       async function loadFavoritesModule() {
         try {
-          const mod = await import('/js/favorites.js');
+          const mod = await import('/src/scripts/favorites.js');
           return mod;
         } catch (err) {
           console.error('ProductCard: failed to load favorites module', err);
@@ -157,7 +157,7 @@ const { product: p } = Astro.props;
             return;
           }
 
-          const isFav = favApi.toggleFavorite(meta);
+          const isFav = await favApi.toggleFavorite(meta);
           favBtn.setAttribute('aria-pressed', String(isFav));
           if (isFav) {
             favBtn.textContent = '♥';

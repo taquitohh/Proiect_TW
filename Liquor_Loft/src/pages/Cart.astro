@@ -231,8 +231,7 @@ import products from '../data/products';
 </style>
 
 <script type="module">
-  import { getCart } from '/js/cart.js';
-  import allProducts from '/src/data/products.ts';
+  import { getCart } from '/src/scripts/cart.js';
 
   function formatPrice(value) {
     const formatter = new Intl.NumberFormat('ro-RO', {
@@ -345,7 +344,7 @@ import products from '../data/products';
     const itemId = btn.getAttribute('data-item-id');
     if (!itemId) return;
 
-    const { updateItemQty, removeItem } = await import('/js/cart.js');
+    const { updateItemQty, removeItem } = await import('/src/scripts/cart.js');
 
     if (btn.classList.contains('qty-dec')) {
       const cart = getCart();
@@ -373,7 +372,7 @@ import products from '../data/products';
       return;
     }
 
-    const { getCart, clearCart } = await import('/js/cart.js');
+    const { getCart, clearCart } = await import('/src/scripts/cart.js');
     const cart = getCart();
 
     if (cart.length === 0) {

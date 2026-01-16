@@ -146,6 +146,24 @@ import Layout from '../layouts/Layout.astro';
 
 					// Save user to localStorage
 					localStorage.setItem('user', JSON.stringify(data.user));
+					
+					// Important: Sync cart and favorites from server upon login
+					try {
+						const cartMod = await import('/src/scripts/cart.js');
+						const favMod = await import('/src/scripts/favorites.js');
+						
+						const syncCart = cartMod.syncWithServer || (cartMod.default && cartMod.default.syncWithServer);
+						const syncFavs = favMod.syncFavoritesWithServer || (favMod.default && favMod.default.syncFavoritesWithServer);
+						
+						const tasks = [];
+						if (typeof syncCart === 'function') tasks.push(syncCart());
+						if (typeof syncFavs === 'function') tasks.push(syncFavs());
+						
+						if (tasks.length > 0) await Promise.all(tasks);
+					} catch (syncErr) {
+						console.error('Initial sync failed:', syncErr);
+					}
+
 					alert('Autentificare reușită! Bine ai venit, ' + data.user.username);
 					window.location.href = '/';
 				} catch (err) {

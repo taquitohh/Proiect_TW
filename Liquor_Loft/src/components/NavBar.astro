@@ -60,7 +60,7 @@ function isActive(href: string): boolean {
       try {
         const user = JSON.parse(userStr);
         authText.textContent = user.username || 'Profil';
-        loginLink.href = '#';
+        loginLink.href = '/Account';
         
         // Add logout button if it doesn't exist
         if (!document.getElementById('nav-logout-btn')) {
@@ -81,6 +81,8 @@ function isActive(href: string): boolean {
             document.getElementById('nav-logout-btn')?.addEventListener('click', (e) => {
               e.preventDefault();
               localStorage.removeItem('user');
+              localStorage.removeItem('ll_cart_v1');
+              localStorage.removeItem('liquor_loft_favorites');
               window.location.href = '/Log';
             });
           }

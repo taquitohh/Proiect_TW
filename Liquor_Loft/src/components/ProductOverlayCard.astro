@@ -162,7 +162,7 @@ const { id, name, price, image, qty } = Astro.props as Props;
       removeBtn.addEventListener('click', async (e) => {
         e.preventDefault();
         try {
-          const { removeItem } = await import('/js/cart.js');
+          const { removeItem } = await import('/src/scripts/cart.js');
           const itemId = Number(removeBtn.getAttribute('data-item-id'));
           removeItem(itemId);
         } catch (err) {

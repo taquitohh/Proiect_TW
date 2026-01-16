@@ -93,9 +93,26 @@ app.post('/api/login', async (req, res) => {
         id: user.id_utilizator, 
         username: user.username, 
         email: user.email, 
-        role: user.tip_utilizator 
+        role: user.tip_utilizator,
+        nume: user.nume,
+        prenume: user.prenume,
+        data_creare: user.data_creare
       } 
     });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Get User Profile
+app.get('/api/users/:userId', async (req, res) => {
+  try {
+    const [users] = await db.query('SELECT id_utilizator, username, email, nume, prenume, tip_utilizator, data_creare FROM UTILIZATORI WHERE id_utilizator = ?', [req.params.userId]);
+    if (users.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    res.json(users[0]);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -194,6 +211,121 @@ app.get('/api/orders/user/:userId', async (req, res) => {
     }
 
     res.json(orders);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// --- Favorites Routes ---
+
+// Get user favorites
+app.get('/api/favorites/:userId', async (req, res) => {
+  try {
+    const [favorites] = await db.query(
+      `SELECT p.* FROM FAVORITE f 
+       JOIN PRODUSE p ON f.id_produs = p.id_produs 
+       WHERE f.id_utilizator = ?`,
+      [req.params.userId]
+    );
+    res.json(favorites);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Add to favorites
+app.post('/api/favorites', async (req, res) => {
+  const { userId, productId } = req.body;
+  try {
+    await db.query('INSERT IGNORE INTO FAVORITE (id_utilizator, id_produs) VALUES (?, ?)', [userId, productId]);
+    res.json({ message: 'Added to favorites' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Remove from favorites
+app.delete('/api/favorites/:userId/:productId', async (req, res) => {
+  try {
+    await db.query('DELETE FROM FAVORITE WHERE id_utilizator = ? AND id_produs = ?', [req.params.userId, req.params.productId]);
+    res.json({ message: 'Removed from favorites' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// --- Cart Routes ---
+
+// Get user cart
+app.get('/api/cart/:userId', async (req, res) => {
+  try {
+    const [cartItems] = await db.query(
+      `SELECT p.*, c.cantitate FROM COS_CUMPARATURI c 
+       JOIN PRODUSE p ON c.id_produs = p.id_produs 
+       WHERE c.id_utilizator = ?`,
+      [req.params.userId]
+    );
+    res.json(cartItems);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Sync cart (replaces or merges)
+app.post('/api/cart/sync', async (req, res) => {
+  const { userId, items } = req.body; // items: [{ productId, quantity }]
+  console.log(`Syncing cart for user ${userId}:`, items);
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    // Clear current cart
+    await connection.query('DELETE FROM COS_CUMPARATURI WHERE id_utilizator = ?', [userId]);
+    // Insert new items
+    if (items && items.length > 0) {
+      for (const item of items) {
+        if (!item.productId) continue;
+        await connection.query(
+          'INSERT INTO COS_CUMPARATURI (id_utilizator, id_produs, cantitate) VALUES (?, ?, ?)',
+          [userId, item.productId, item.quantity || 1]
+        );
+      }
+    }
+    await connection.commit();
+    res.json({ message: 'Cart synced' });
+  } catch (err) {
+    if (connection) await connection.rollback();
+    console.error('Cart sync error:', err);
+    res.status(500).json({ error: 'Server error' });
+  } finally {
+    if (connection) connection.release();
+  }
+});
+
+// Add/Update cart item
+app.post('/api/cart', async (req, res) => {
+  const { userId, productId, quantity } = req.body;
+  try {
+    await db.query(
+      'INSERT INTO COS_CUMPARATURI (id_utilizator, id_produs, cantitate) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE cantitate = cantitate + VALUES(cantitate)',
+      [userId, productId, quantity || 1]
+    );
+    res.json({ message: 'Cart updated' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Remove cart item
+app.delete('/api/cart/:userId/:productId', async (req, res) => {
+  try {
+    await db.query('DELETE FROM COS_CUMPARATURI WHERE id_utilizator = ? AND id_produs = ?', [req.params.userId, req.params.productId]);
+    res.json({ message: 'Removed from cart' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });

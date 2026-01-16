@@ -1,0 +1,269 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+// We fetch user info on the client side since authentication is stored in localStorage.
+---
+
+<Layout>
+  <section class="account" aria-labelledby="account-title">
+    <div class="account__container">
+      <header class="account__header">
+        <h1 id="account-title" class="account__title">Contul meu</h1>
+        <p class="account__tagline">Informații și istoricul comenzilor</p>
+      </header>
+
+      <div class="account__content">
+        <div class="account__info card">
+          <h2>Informații Cont</h2>
+          <div id="user-details">
+            <p>Încărcăm informațiile...</p>
+          </div>
+        </div>
+
+        <div class="account__orders card">
+          <h2>Comenzile Mele</h2>
+          <div id="orders-list">
+            <p>Încărcăm comenzile...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const API_BASE = 'http://localhost:3001';
+
+    async function loadAccountData() {
+      const userStr = localStorage.getItem('user');
+      console.log('Account: userStr from localStorage:', userStr);
+      
+      if (!userStr || userStr === 'null') {
+        console.warn('Account: No user found, redirecting to login');
+        window.location.href = '/Log';
+        return;
+      }
+
+      let user;
+      try {
+        user = JSON.parse(userStr);
+        if (!user || !user.id) throw new Error('Invalid user data');
+      } catch (e) {
+        console.error('Account: Failed to parse user data', e);
+        localStorage.removeItem('user');
+        window.location.href = '/Log';
+        return;
+      }
+
+      const userId = user.id;
+
+      // Sync latest data from server
+      try {
+        const cartMod = await import('/src/scripts/cart.js');
+        const favMod = await import('/src/scripts/favorites.js');
+        
+        const syncCart = cartMod.syncWithServer || (cartMod.default && cartMod.default.syncWithServer);
+        const syncFavs = favMod.syncFavoritesWithServer || (favMod.default && favMod.default.syncFavoritesWithServer);
+        
+        const tasks = [];
+        if (typeof syncCart === 'function') tasks.push(syncCart());
+        if (typeof syncFavs === 'function') tasks.push(syncFavs());
+        
+        if (tasks.length > 0) await Promise.all(tasks);
+      } catch (e) {
+        console.error('Account: Refresh sync failed', e);
+      }
+
+      // 1. Load User Details
+      const userDetailsContainer = document.getElementById('user-details');
+      try {
+        console.log(`Account: Fetching user data for ID: ${userId}`);
+        const userRes = await fetch(`${API_BASE}/api/users/${userId}`);
+        if (userRes.ok) {
+          const userData = await userRes.json();
+          console.log('Account: User data received:', userData);
+          const creationDate = userData.data_creare 
+            ? new Date(userData.data_creare).toLocaleDateString('ro-RO', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+              })
+            : 'Informație indisponibilă';
+
+          if (userDetailsContainer) {
+            userDetailsContainer.innerHTML = `
+              <div class="info-row">
+                <span class="label">Utilizator:</span>
+                <span class="value">${userData.username}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">Nume complet:</span>
+                <span class="value">${userData.prenume || ''} ${userData.nume || ''}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">Email:</span>
+                <span class="value">${userData.email}</span>
+              </div>
+              <div class="info-row">
+                <span class="label">Membru din:</span>
+                <span class="value">${creationDate}</span>
+              </div>
+            `;
+          }
+        } else {
+          console.error('Account: User fetch failed:', userRes.status);
+          if (userDetailsContainer) userDetailsContainer.innerHTML = `<p>Eroare: Nu s-au putut găsi detaliile contului (Status: ${userRes.status}).</p>`;
+        }
+      } catch (err) {
+        console.error('Account: Error fetching user profile:', err);
+        if (userDetailsContainer) userDetailsContainer.innerHTML = '<p>Eroare de conexiune la încărcarea informațiilor.</p>';
+      }
+
+      // 2. Load Orders
+      const ordersListContainer = document.getElementById('orders-list');
+      try {
+        console.log(`Account: Fetching orders for ID: ${userId}`);
+        const ordersRes = await fetch(`${API_BASE}/api/orders/user/${userId}`);
+        if (ordersRes.ok) {
+          const orders = await ordersRes.json();
+          console.log('Account: Orders received:', orders);
+          if (ordersListContainer) {
+            if (orders.length === 0) {
+              ordersListContainer.innerHTML = '<p>Nu ai nicio comandă plasată încă.</p>';
+            } else {
+              ordersListContainer.innerHTML = orders.map((order) => `
+                <div class="order-card">
+                  <div class="order-header">
+                    <span class="order-id">Comanda #${order.id_comanda || '?'}</span>
+                    <span class="order-date">${new Date(order.data_comanda).toLocaleString('ro-RO')}</span>
+                    <span class="order-status status-${order.status === 'plasată' ? 'placed' : order.status === 'livrată' ? 'delivered' : 'cancelled'}">${order.status}</span>
+                  </div>
+                  <div class="order-items">
+                    ${(order.items || []).map((item) => `
+                      <div class="order-item">
+                        <span>${item.nume_produs} x ${item.cantitate}</span>
+                        <span>${(Number(item.pret_unitar || 0) * Number(item.cantitate || 0)).toFixed(2)} RON</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <div class="order-total">
+                    <strong>Total: ${(order.items || []).reduce((sum, item) => sum + (Number(item.pret_unitar || 0) * Number(item.cantitate || 0)), 0).toFixed(2)} RON</strong>
+                  </div>
+                </div>
+              `).join('');
+            }
+          }
+        } else {
+          console.error('Account: Orders fetch failed:', ordersRes.status);
+          if (ordersListContainer) ordersListContainer.innerHTML = `<p>Eroare la încărcarea comenzilor (Status: ${ordersRes.status}).</p>`;
+        }
+      } catch (err) {
+        console.error('Account: Error fetching orders:', err);
+        if (ordersListContainer) ordersListContainer.innerHTML = '<p>Eroare de conexiune la încărcarea comenzilor.</p>';
+      }
+    }
+
+    loadAccountData();
+  </script>
+
+  <style>
+    .account {
+      padding: 3rem 1.25rem;
+      color: var(--color-text);
+    }
+    .account__container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .account__header {
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    .account__title {
+      font-size: 2.5rem;
+      color: var(--color-primary);
+      margin-bottom: 0.5rem;
+    }
+    
+    .account__content {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .card {
+      background: color-mix(in oklab, var(--color-surface) 96%, black);
+      border: 1px solid var(--color-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-1);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      margin-bottom: 1.5rem;
+      font-size: 1.5rem;
+      border-bottom: 1px solid var(--color-border);
+      padding-bottom: 0.5rem;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .info-row .label {
+      font-weight: 600;
+      color: var(--color-text-dim, #ccc);
+    }
+
+    /* Orders styling */
+    .order-card {
+      border: 1px solid var(--color-border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px dashed var(--color-border);
+    }
+
+    .order-id {
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+
+    .order-status {
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      text-transform: capitalize;
+    }
+
+    .status-placed { background: #3498db; color: white; }
+    .status-delivered { background: #2ecc71; color: white; }
+    .status-cancelled { background: #e74c3c; color: white; }
+
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .order-total {
+      margin-top: 1rem;
+      text-align: right;
+      font-size: 1.1rem;
+    }
+  </style>
+</Layout>

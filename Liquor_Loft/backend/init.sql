@@ -6,7 +6,8 @@ CREATE TABLE IF NOT EXISTS UTILIZATORI (
  email VARCHAR(100),
  nume VARCHAR(50),
  prenume VARCHAR(50),
- tip_utilizator ENUM('admin', 'client') NOT NULL
+ tip_utilizator ENUM('admin', 'client') NOT NULL,
+ data_creare DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS PRODUSE (
@@ -38,6 +39,25 @@ CREATE TABLE IF NOT EXISTS DETALII_COMANDA (
  pret_unitar DECIMAL(10,2) NOT NULL,
  FOREIGN KEY (id_comanda) REFERENCES COMENZI(id_comanda),
  FOREIGN KEY (id_produs) REFERENCES PRODUSE(id_produs)
+);
+
+CREATE TABLE IF NOT EXISTS FAVORITE (
+    id_favorit INT AUTO_INCREMENT PRIMARY KEY,
+    id_utilizator INT NOT NULL,
+    id_produs INT NOT NULL,
+    FOREIGN KEY (id_utilizator) REFERENCES UTILIZATORI(id_utilizator) ON DELETE CASCADE,
+    FOREIGN KEY (id_produs) REFERENCES PRODUSE(id_produs) ON DELETE CASCADE,
+    UNIQUE (id_utilizator, id_produs)
+);
+
+CREATE TABLE IF NOT EXISTS COS_CUMPARATURI (
+    id_cos INT AUTO_INCREMENT PRIMARY KEY,
+    id_utilizator INT NOT NULL,
+    id_produs INT NOT NULL,
+    cantitate INT NOT NULL DEFAULT 1,
+    FOREIGN KEY (id_utilizator) REFERENCES UTILIZATORI(id_utilizator) ON DELETE CASCADE,
+    FOREIGN KEY (id_produs) REFERENCES PRODUSE(id_produs) ON DELETE CASCADE,
+    UNIQUE (id_utilizator, id_produs)
 );
 
 -- Insert Products

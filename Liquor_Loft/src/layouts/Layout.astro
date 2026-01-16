@@ -485,7 +485,7 @@ import Footer from '../components/Footer.astro';
 
 <script type="module">
 	// Cart overlay behavior: render cart, open/close, and listen for updates
-	import('/js/cart.js').then((cart) => {
+	import('/src/scripts/cart.js').then((cart) => {
 		const overlay = document.getElementById('cart-overlay');
 		const backdrop = document.getElementById('cart-backdrop');
 		const closeBtn = document.getElementById('cart-close');

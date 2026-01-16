@@ -146,7 +146,7 @@ try {
 
               async function loadCartModule() {
                 try {
-                  const mod = await import('/js/cart.js');
+                  const mod = await import('/src/scripts/cart.js');
                   const api = mod && (mod.addItem ? mod : mod.default ? mod.default : null);
                   if (api && typeof api.addItem === 'function') {
                     return api;
@@ -161,7 +161,7 @@ try {
 
               async function loadFavoritesModule() {
                 try {
-                  return await import('/js/favorites.js');
+                  return await import('/src/scripts/favorites.js');
                 } catch (err) {
                   console.error('Product detail: failed to load favorites module', err);
                   return null;

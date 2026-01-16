@@ -21,12 +21,14 @@ export function getFavorites() {
 
 /**
  * Check if a product is in favorites
- * @param {number} productId - The product ID
+ * @param {number|string} productId - The product ID
  * @returns {boolean} True if product is in favorites
  */
 export function isFavorite(productId) {
+  if (productId == null) return false;
   const favorites = getFavorites();
-  return favorites.some((p) => p.id === productId);
+  const idToMatch = String(productId);
+  return favorites.some((p) => String(p.id) === idToMatch);
 }
 
 /**
@@ -34,15 +36,16 @@ export function isFavorite(productId) {
  * @param {Object} product - The product object
  */
 export function addFavorite(product) {
-  if (!product || typeof product.id === 'undefined') {
+  if (!product || product.id == null) {
     console.error('Invalid product for adding to favorites', product);
     return;
   }
 
   const favorites = getFavorites();
+  const idToAdd = String(product.id);
   
   // Don't add if already exists
-  if (favorites.some((p) => p.id === product.id)) {
+  if (favorites.some((p) => String(p.id) === idToAdd)) {
     return;
   }
 
@@ -53,11 +56,13 @@ export function addFavorite(product) {
 
 /**
  * Remove a product from favorites
- * @param {number} productId - The product ID
+ * @param {number|string} productId - The product ID
  */
 export function removeFavorite(productId) {
+  if (productId == null) return;
   const favorites = getFavorites();
-  const filtered = favorites.filter((p) => p.id !== productId);
+  const idToRemove = String(productId);
+  const filtered = favorites.filter((p) => String(p.id) !== idToRemove);
   saveFavorites(filtered);
   notifyUpdate();
 }

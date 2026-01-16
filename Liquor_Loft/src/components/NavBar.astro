@@ -38,17 +38,64 @@ function isActive(href: string): boolean {
           Cart
         </a>
       </li>
-      <li>
-        <a class="nav-link icon-link" href="/Log">
+      <li id="nav-auth-container">
+        <a class="nav-link icon-link" href="/Log" id="nav-login-link">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="currentColor" d="M10 17v-2h4v2h-4m2-15a7 7 0 0 1 7 7c0 3.87-3.13 7-7 7s-7-3.13-7-7a7 7 0 0 1 7-7m0 18c5 0 9 2.24 9 5v2H1v-2c0-2.76 4-5 9-5h2z"/>
           </svg>
-          Log-in
+          <span id="nav-auth-text">Log-in</span>
         </a>
       </li>
     </ul>
   </div>
 </nav>
+
+<script>
+  function updateAuthUI() {
+    const authText = document.getElementById('nav-auth-text');
+    const loginLink = document.getElementById('nav-login-link') as HTMLAnchorElement;
+    const userStr = localStorage.getItem('user');
+
+    if (userStr && authText && loginLink) {
+      try {
+        const user = JSON.parse(userStr);
+        authText.textContent = user.username || 'Profil';
+        loginLink.href = '#';
+        
+        // Add logout button if it doesn't exist
+        if (!document.getElementById('nav-logout-btn')) {
+          const navRight = loginLink.closest('.navbar-right');
+          if (navRight) {
+            const logoutLi = document.createElement('li');
+            logoutLi.id = 'nav-logout-item';
+            logoutLi.innerHTML = `
+              <a class="nav-link icon-link logout-link" href="#" id="nav-logout-btn">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="currentColor" d="M16 17v-3H9v-4h7V7l5 5-5 5M14 2a2 2 0 0 1 2 2v2h-2V4H5v16h9v-2h2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9z"/>
+                </svg>
+                Log-out
+              </a>
+            `;
+            navRight.appendChild(logoutLi);
+            
+            document.getElementById('nav-logout-btn')?.addEventListener('click', (e) => {
+              e.preventDefault();
+              localStorage.removeItem('user');
+              window.location.href = '/Log';
+            });
+          }
+        }
+      } catch (e) {
+        console.error('Error parsing user data', e);
+      }
+    }
+  }
+
+  // Run on load
+  updateAuthUI();
+  // Also listen for potential storage changes or custom events if login happens without reload
+  window.addEventListener('storage', updateAuthUI);
+</script>
 
 <style>
   /* ========== Navbar shell ========== */
@@ -134,10 +181,25 @@ function isActive(href: string): boolean {
     align-items: center;
     gap: 0.5rem;
   }
-  .icon {
+  :global(.icon) {
     width: 18px;
     height: 18px;
     display: inline-block;
+    flex-shrink: 0;
+    vertical-align: middle;
+    margin-top: -1px; /* Align with text baseline */
+  }
+
+  /* ========== Logout Link Specifics ========== */
+  :global(.logout-link) {
+    color: var(--color-primary) !important;
+    font-weight: 600;
+    text-decoration: none !important;
+  }
+  :global(.logout-link:hover) {
+    text-decoration: underline !important;
+    background: transparent !important; /* Keep it clean on hover or let it follow nav-link */
+    color: var(--color-primary) !important;
   }
 
   /* ========== Utilities ========== */

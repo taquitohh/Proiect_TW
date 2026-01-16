@@ -130,14 +130,11 @@ import Layout from '../layouts/Layout.astro';
 				const email = (document.getElementById('login-email') as HTMLInputElement).value.trim();
 				const password = (document.getElementById('login-password') as HTMLInputElement).value;
 
-				// Extract username from email (before @)
-				const username = email.includes('@') ? email.split('@')[0] : email;
-
 				try {
 					const res = await fetch(`${API_BASE}/api/login`, {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ username, password })
+						body: JSON.stringify({ identifier: email, password })
 					});
 
 					const data = await res.json();
@@ -211,15 +208,12 @@ import Layout from '../layouts/Layout.astro';
 					return;
 				}
 
-				// Extract username from email (before @)
-				const username = email.split('@')[0];
-
 				try {
 					const res = await fetch(`${API_BASE}/api/register`, {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
 						body: JSON.stringify({
-							username,
+							username: email, // Use full email as username to ensure uniqueness
 							password,
 							email,
 							nume: firstName,

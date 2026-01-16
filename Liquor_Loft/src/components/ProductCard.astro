@@ -143,16 +143,21 @@ const { product: p } = Astro.props;
       if (favBtn) {
         favBtn.addEventListener('click', async (e) => {
           e.preventDefault();
-          const favModule = await loadFavoritesModule();
-          if (!favModule) return;
+          const mod = await loadFavoritesModule();
+          if (!mod) return;
+          const favApi = mod.toggleFavorite ? mod : (mod.default || {});
+          if (typeof favApi.toggleFavorite !== 'function') {
+            console.error('ProductCard: favorites module missing toggleFavorite', mod);
+            return;
+          }
 
           const meta = productMeta || loadProductMeta();
-          if (!meta || typeof meta.id === 'undefined') {
+          if (!meta || meta.id == null) {
             console.error('ProductCard: missing product meta for favorites');
             return;
           }
 
-          const isFav = favModule.toggleFavorite(meta);
+          const isFav = favApi.toggleFavorite(meta);
           favBtn.setAttribute('aria-pressed', String(isFav));
           if (isFav) {
             favBtn.textContent = '♥';
@@ -165,12 +170,15 @@ const { product: p } = Astro.props;
 
         // Initialize favorite button state
         (async () => {
-          const favModule = await loadFavoritesModule();
-          if (!favModule) return;
-          const meta = productMeta || loadProductMeta();
-          if (!meta || typeof meta.id === 'undefined') return;
+          const mod = await loadFavoritesModule();
+          if (!mod) return;
+          const favApi = mod.isFavorite ? mod : (mod.default || {});
+          if (typeof favApi.isFavorite !== 'function') return;
 
-          if (favModule.isFavorite(meta.id)) {
+          const meta = productMeta || loadProductMeta();
+          if (!meta || meta.id == null) return;
+
+          if (favApi.isFavorite(meta.id)) {
             favBtn.setAttribute('aria-pressed', 'true');
             favBtn.textContent = '♥';
             favBtn.classList.add('is-favorite');

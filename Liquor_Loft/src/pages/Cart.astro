@@ -239,6 +239,7 @@ import products from '../data/products';
       style: 'currency',
       currency: 'RON',
       minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     });
     return formatter.format(value);
   }
@@ -360,6 +361,54 @@ import products from '../data/products';
       }
     } else if (btn.classList.contains('cart-item__remove')) {
       removeItem(itemId);
+    }
+  });
+
+  // Handle checkout
+  document.getElementById('checkout-btn')?.addEventListener('click', async () => {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) {
+      alert('Vă rugăm să vă autentificați pentru a plasa o comandă.');
+      window.location.href = '/Log';
+      return;
+    }
+
+    const { getCart, clearCart } = await import('/js/cart.js');
+    const cart = getCart();
+
+    if (cart.length === 0) {
+      alert('Coșul este gol.');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userStr);
+      const items = cart.map(item => ({
+        productId: Number(item.id),
+        quantity: Number(item.qty)
+      }));
+
+      const res = await fetch('http://localhost:3001/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          items: items
+        })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Eroare la procesarea comenzii');
+      }
+
+      alert('Comandă plasată cu succes! Număr comandă: ' + data.orderId);
+      clearCart();
+      window.location.href = '/Home';
+    } catch (err) {
+      console.error('Checkout error:', err);
+      alert('Nu s-a putut plasa comanda: ' + err.message);
     }
   });
 

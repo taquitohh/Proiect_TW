@@ -1,7 +1,68 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ProductCard from '../components/ProductCard.astro';
-import products from '../data/products';
+import fallbackProducts, { type Product } from '../data/products';
+
+const API_BASE = import.meta.env.PUBLIC_API_BASE_URL || 'http://localhost:3001';
+
+const formatPrice = (value: unknown) => {
+  const numeric = typeof value === 'number' ? value : parseFloat(String(value));
+  if (isNaN(numeric)) return '';
+  return new Intl.NumberFormat('ro-RO', { 
+    style: 'currency', 
+    currency: 'RON',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(numeric);
+};
+
+type ApiProduct = {
+  id_produs?: number;
+  id?: number;
+  nume_produs?: string;
+  name?: string;
+  tip_bautura?: string;
+  category?: string;
+  volum_ml?: number;
+  size?: string;
+  procent_alcool?: number;
+  abv?: string;
+  pret?: number | string;
+  price?: string;
+  imagine_url?: string;
+  image?: string;
+  descriere?: string;
+  description?: string;
+  badge?: string;
+  brand?: string;
+};
+
+const mapProduct = (item: ApiProduct) => ({
+  id: (item.id_produs ?? item.id ?? 0) as number,
+  name: item.nume_produs ?? item.name ?? 'Produs fără nume',
+  category: item.tip_bautura ?? item.category ?? 'Băutură',
+  brand: item.brand ?? '',
+  size: item.volum_ml ? `${item.volum_ml} ml` : item.size ?? '—',
+  abv: item.procent_alcool ? `${item.procent_alcool}%` : item.abv,
+  price: formatPrice(item.pret ?? item.price),
+  image: item.imagine_url ?? item.image,
+  description: item.descriere ?? item.description,
+  badge: item.badge,
+});
+
+let products: Product[] = fallbackProducts;
+
+try {
+  const res = await fetch(`${API_BASE}/api/products`);
+  if (res.ok) {
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      products = data.map(mapProduct);
+    }
+  }
+} catch (err) {
+  console.error('Favorites: Error fetching from API', err);
+}
 ---
 
 <Layout>
@@ -306,12 +367,13 @@ import products from '../data/products';
     const emptyState = document.getElementById('favorites-empty');
     const cards = grid.querySelectorAll('.card');
     const favorites = getFavorites();
-    const favoriteIds = favorites.map(f => f.id);
+    const favoriteIds = favorites.map(f => String(f.id));
 
     let visibleCount = 0;
 
     cards.forEach((card) => {
-      const cardId = Number(card.querySelector('.qty-controls')?.getAttribute('data-pid'));
+      const pidAttr = card.querySelector('.qty-controls')?.getAttribute('data-pid');
+      const cardId = pidAttr ? String(pidAttr) : '';
       const isFavorited = favoriteIds.includes(cardId);
 
       if (isFavorited) {

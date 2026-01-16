@@ -64,14 +64,16 @@ app.post('/api/register', async (req, res) => {
 
 // Login
 app.post('/api/login', async (req, res) => {
-  const { username, password } = req.body;
+  const { identifier, password, username } = req.body; // Support both 'identifier' and legacy 'username'
+  const target = identifier || username;
 
-  if (!username || !password) {
-    return res.status(400).json({ error: 'Username and password are required' });
+  if (!target || !password) {
+    return res.status(400).json({ error: 'Username/Email and password are required' });
   }
 
   try {
-    const [users] = await db.query('SELECT * FROM UTILIZATORI WHERE username = ?', [username]);
+    // Search by username OR email
+    const [users] = await db.query('SELECT * FROM UTILIZATORI WHERE username = ? OR email = ?', [target, target]);
     
     if (users.length === 0) {
       return res.status(401).json({ error: 'Invalid credentials' });

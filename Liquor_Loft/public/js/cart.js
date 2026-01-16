@@ -4,6 +4,7 @@ const RON_FORMATTER = new Intl.NumberFormat('ro-RO', {
   style: 'currency',
   currency: 'RON',
   minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
 function parsePrice(value) {

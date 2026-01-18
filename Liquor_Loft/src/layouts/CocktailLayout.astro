@@ -1,6 +1,7 @@
 ---
 import NavBar from '../components/NavBar.astro';
 import Footer from '../components/Footer.astro';
+import ScrollToTop from '../components/ScrollToTop.astro';
 
 interface Props {
 	backgroundImage?: string;
@@ -59,6 +60,7 @@ const { backgroundImage = '/cocktails_pictures/cuba_libre/fundal_drept.png' } = 
 			</footer>
 		</aside>
 		<Footer />
+		<ScrollToTop />
 	</body>
 </html>
 

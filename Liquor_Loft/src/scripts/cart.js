@@ -50,7 +50,9 @@ function normalizeItem(raw) {
 function readRaw() {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
   } catch (e) {
     console.error('cart.read error', e);
     return [];
@@ -58,7 +60,8 @@ function readRaw() {
 }
 
 function read() {
-  return readRaw().map(normalizeItem);
+  const data = readRaw();
+  return Array.isArray(data) ? data.map(normalizeItem) : [];
 }
 
 function write(cart) {
@@ -99,25 +102,59 @@ export async function syncWithServer() {
     const user = JSON.parse(userStr);
     if (!user || !user.id) return;
 
+    // 1. Get local items added while guest
+    const localCart = read();
+
+    // 2. Get server items
     const res = await fetch(`http://localhost:3001/api/cart/${user.id}`);
     if (res.ok) {
       const serverCart = await res.json();
-      const normalized = serverCart.map(item => ({
+      const serverItems = serverCart.map(item => normalizeItem({
         id: item.id_produs,
         name: item.nume_produs,
+        price: item.pret,
         priceValue: Number(item.pret),
-        price: RON_FORMATTER.format(Number(item.pret)),
         image: item.imagine_url,
         qty: item.cantitate
       }));
       
-      // Merge logic: If local cart has items, we might want to keep them?
-      // For now, let's follow the user's request: server is source of truth after login
-      localStorage.setItem(KEY, JSON.stringify(normalized));
-      window.dispatchEvent(new CustomEvent('cart-updated', { detail: { cart: normalized } }));
+      // 3. Merge: Local items take precedence or combine quantities
+      // We'll use a Map to merge by ID
+      const mergedMap = new Map();
+      
+      // Add server items first
+      serverItems.forEach(item => mergedMap.set(Number(item.id), item));
+      
+      // Merge local items
+      localCart.forEach(item => {
+        const id = Number(item.id);
+        if (mergedMap.has(id)) {
+          const existing = mergedMap.get(id);
+          // If already on server, we combine quantities
+          existing.qty += item.qty;
+        } else {
+          mergedMap.set(id, item);
+        }
+      });
+
+      const mergedCart = Array.from(mergedMap.values());
+      
+      // 4. Update localStorage
+      localStorage.setItem(KEY, JSON.stringify(mergedCart));
+      window.dispatchEvent(new CustomEvent('cart-updated', { detail: { cart: mergedCart } }));
+
+      // 5. Update server with merged version
+      await fetch(`http://localhost:3001/api/cart/sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          items: mergedCart.map(i => ({ productId: i.id, quantity: i.qty }))
+        })
+      });
     }
   } catch (err) {
-    console.error('Error syncing cart from server:', err);
+    console.error('Error syncing cart with server:', err);
   }
 }
 

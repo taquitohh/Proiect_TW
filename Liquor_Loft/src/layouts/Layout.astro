@@ -18,8 +18,44 @@ import ScrollToTop from '../components/ScrollToTop.astro';
 		<!-- Cart Overlay Styles -->
 		<link rel="stylesheet" href="/css/cart-overlay.css">
 		
+		<!-- Initial Reset Script: Clears all local and session data on first session load -->
+		<script is:inline>
+			(function() {
+				if (!sessionStorage.getItem('ll_session_initialized')) {
+					// Define keys to clear
+					const keysToClear = [
+						'll_cart_v1', 
+						'liquor_loft_favorites', 
+						'age-verified', 
+						'll_theme', 
+						'll_lang'
+					];
+					
+					// Clear specific application keys from localStorage
+					keysToClear.forEach(key => localStorage.removeItem(key));
+					
+					// Clear session storage (user login etc)
+					sessionStorage.clear();
+					
+					// Mark as initialized for this session
+					sessionStorage.setItem('ll_session_initialized', 'true');
+					
+					console.log('Application state reset for new session.');
+				}
+			})();
+		</script>
+
+		<!-- Age Gate Flicker Prevention -->
+		<script is:inline>
+			(function() {
+				if (sessionStorage.getItem('age-verified') === 'true') {
+					document.write('<style>#age-gate { display: none !important; }</style>');
+				}
+			})();
+		</script>
+
 		<!-- Inline script to load theme BEFORE page renders (prevents flash) -->
-		<script>
+		<script is:inline>
 			(function() {
 				const savedTheme = localStorage.getItem('ll_theme') || 'dark';
 				if (savedTheme === 'light') {
@@ -110,7 +146,23 @@ import ScrollToTop from '../components/ScrollToTop.astro';
 			</div>
 		</div>
 		
+		<!-- Global background image -->
 		<img id="background" src={bg.src} alt="" fetchpriority="high" />
+		
+		<!-- Age Gate Overlay -->
+		<div id="age-gate" class="age-gate">
+			<div class="age-gate__content">
+				<div class="age-gate__logo">LL</div>
+				<h2 class="age-gate__title">Age Verification</h2>
+				<p class="age-gate__text">You must be at least 18 years old to enter this site.</p>
+				<p class="age-gate__question">Are you over 18?</p>
+				<div class="age-gate__buttons">
+					<button id="age-gate-yes" class="age-gate__btn age-gate__btn--yes">Yes, I am</button>
+					<button id="age-gate-no" class="age-gate__btn age-gate__btn--no">No</button>
+				</div>
+			</div>
+		</div>
+
 		<NavBar />
 		<main id="page-content">
 			<slot />
@@ -241,6 +293,109 @@ import ScrollToTop from '../components/ScrollToTop.astro';
 	/* Lighten background in light mode */
 	:root[data-theme="light"] #background {
 		opacity: 0.3;
+	}
+
+	/* ========== Age Gate ========== */
+	.age-gate {
+		position: fixed;
+		inset: 0;
+		z-index: 10001; /* Higher than loading screen */
+		background: var(--color-bg);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 2rem;
+		transition: opacity 0.4s ease, visibility 0.4s ease;
+	}
+
+	.age-gate.hidden {
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.age-gate__content {
+		max-width: 450px;
+		width: 100%;
+		background: var(--color-surface);
+		padding: 3rem 2rem;
+		border-radius: 24px;
+		border: 1px solid var(--color-border);
+		text-align: center;
+		box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+	}
+
+	.age-gate__logo {
+		font-size: 3.5rem;
+		font-weight: 800;
+		color: var(--color-primary);
+		margin-bottom: 1rem;
+		letter-spacing: -2px;
+	}
+
+	.age-gate__title {
+		font-size: 1.8rem;
+		font-weight: 700;
+		margin-bottom: 0.5rem;
+		color: var(--color-text);
+	}
+
+	.age-gate__text {
+		color: var(--color-text-muted);
+		font-size: 1rem;
+		margin-bottom: 1.5rem;
+	}
+
+	.age-gate__question {
+		font-weight: 600;
+		font-size: 1.1rem;
+		margin-bottom: 2rem;
+	}
+
+	.age-gate__buttons {
+		display: flex;
+		gap: 1rem;
+	}
+
+	.age-gate__btn {
+		flex: 1;
+		padding: 1.2rem;
+		border-radius: 12px;
+		font-size: 1rem;
+		font-weight: 700;
+		cursor: pointer;
+		transition: all 0.2s ease;
+		border: none;
+	}
+
+	.age-gate__btn--yes {
+		background: var(--color-primary);
+		color: var(--color-on-primary);
+	}
+
+	.age-gate__btn--yes:hover {
+		filter: brightness(1.2);
+		transform: translateY(-2px);
+	}
+
+	.age-gate__btn--no {
+		background: transparent;
+		border: 1px solid var(--color-border);
+		color: var(--color-text-muted);
+	}
+
+	.age-gate__btn--no:hover {
+		background: color-mix(in oklab, var(--color-surface) 90%, white);
+		color: var(--color-text);
+	}
+
+	@media (max-width: 480px) {
+		.age-gate__content {
+			padding: 2rem 1.5rem;
+		}
+		.age-gate__buttons {
+			flex-direction: column;
+		}
 	}
 
 	/* 5) Rendering quality */
@@ -793,7 +948,14 @@ import ScrollToTop from '../components/ScrollToTop.astro';
 				'Ingredients': 'Ingrediente',
 				'Preparation Method': 'Mod de Preparare',
 				'Gin & Tonic': 'Gin & Tonic',
-				'Cocktails': 'Cocktailuri'
+				'Cocktails': 'Cocktailuri',
+				
+				// Age Gate
+				'Age Verification': 'Verificare Vârstă',
+				'You must be at least 18 years old to enter this site.': 'Trebuie să ai cel puțin 18 ani pentru a accesa acest site.',
+				'Are you over 18?': 'Ai peste 18 ani?',
+				'Yes, I am': 'Da, am',
+				'No': 'Nu'
 			},
 			en: {
 				// Navigation
@@ -873,7 +1035,14 @@ import ScrollToTop from '../components/ScrollToTop.astro';
 				'Ingrediente': 'Ingredients',
 				'Mod de Preparare': 'Preparation Method',
 				'Gin & Tonic': 'Gin & Tonic',
-				'Cocktailuri': 'Cocktails'
+				'Cocktailuri': 'Cocktails',
+
+				// Age Gate
+				'Verificare Vârstă': 'Age Verification',
+				'Trebuie să ai cel puțin 18 ani pentru a accesa acest site.': 'You must be at least 18 years old to enter this site.',
+				'Ai peste 18 ani?': 'Are you over 18?',
+				'Da, am': 'Yes, I am',
+				'Nu': 'No'
 			}
 		};
 		
@@ -1009,5 +1178,34 @@ import ScrollToTop from '../components/ScrollToTop.astro';
 				setTimeout(() => loadingScreen.remove(), 500);
 			}
 		}, 3000);
+	})();
+
+	/* Age Gate Functionality */
+	(function initAgeGate() {
+		const ageGate = document.getElementById('age-gate');
+		const yesBtn = document.getElementById('age-gate-yes');
+		const noBtn = document.getElementById('age-gate-no');
+		
+		if (!ageGate) return;
+		
+		const isVerified = sessionStorage.getItem('age-verified') === 'true';
+		
+		if (isVerified) {
+			ageGate.classList.add('hidden');
+			document.body.style.overflow = '';
+		} else {
+			document.body.style.overflow = 'hidden';
+		}
+		
+		yesBtn?.addEventListener('click', () => {
+			sessionStorage.setItem('age-verified', 'true');
+			ageGate.classList.add('hidden');
+			document.body.style.overflow = '';
+		});
+		
+		noBtn?.addEventListener('click', () => {
+			// Redirect or show a message
+			window.location.href = 'https://www.google.com';
+		});
 	})();
 </script>

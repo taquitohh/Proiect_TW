@@ -1,7 +1,7 @@
 /* Checkout Page Specific Styles */
 
 /* Cart items in checkout page - dark theme */
-.cart-page #cart-items .cart-item {
+.cart-page #checkout-items .cart-item {
   display: grid;
   grid-template-columns: 60px 1fr auto auto;
   gap: 12px;
@@ -10,6 +10,7 @@
   border-radius: 8px;
   border: 1px solid #e0b85c40;
   align-items: start;
+  margin-bottom: 1rem;
 }
 
 .cart-page .cart-item__content {

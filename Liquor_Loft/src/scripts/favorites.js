@@ -124,10 +124,14 @@ export async function syncFavoritesWithServer() {
     const user = JSON.parse(userStr);
     if (!user || !user.id) return;
 
+    // 1. Get local guest favorites
+    const localFavorites = getFavorites();
+
+    // 2. Get server favorites
     const res = await fetch(`http://localhost:3001/api/favorites/${user.id}`);
     if (res.ok) {
       const serverFavorites = await res.json();
-      const normalized = serverFavorites.map(item => ({
+      const serverItems = serverFavorites.map(item => ({
         id: item.id_produs,
         name: item.nume_produs,
         brand: item.brand,
@@ -137,11 +141,33 @@ export async function syncFavoritesWithServer() {
         description: item.descriere
       }));
       
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      // 3. Merge by ID (Set ensures no duplicates)
+      const mergedMap = new Map();
+      serverItems.forEach(item => mergedMap.set(Number(item.id), item));
+      localFavorites.forEach(item => mergedMap.set(Number(item.id), item));
+      
+      const mergedList = Array.from(mergedMap.values());
+      
+      // 4. Update localStorage
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedList));
       notifyUpdate();
+
+      // 5. Sync new favorites to server
+      // We can iterate and POST each, server uses INSERT IGNORE
+      for (const item of localFavorites) {
+        try {
+          await fetch('http://localhost:3001/api/favorites', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: user.id, productId: item.id })
+          });
+        } catch (e) {
+          console.error(`Failed to sync favorite ${item.id} to server`, e);
+        }
+      }
     }
   } catch (err) {
-    console.error('Error syncing favorites from server:', err);
+    console.error('Error syncing favorites with server:', err);
   }
 }
 

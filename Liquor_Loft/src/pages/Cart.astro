@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import ProductCheckoutCard from '../components/ProductCheckoutCard.astro';
 import products from '../data/products';
 ---
 
@@ -15,7 +14,7 @@ import products from '../data/products';
 
       <div class="cart__content">
         <div id="cart-items-wrapper">
-          <div id="cart-items" class="grid">
+          <div id="checkout-items" class="grid">
             <!-- Products from cart will be rendered here via JavaScript -->
           </div>
 
@@ -37,7 +36,7 @@ import products from '../data/products';
           </div>
           <div class="summary-row summary-total">
             <span>Total:</span>
-            <span id="total">0.00 RON</span>
+            <span id="checkout-total">0.00 RON</span>
           </div>
           <button id="checkout-btn" class="btn btn--primary btn--large">Proceed to Checkout</button>
           <a href="/Store" class="btn btn--ghost">Continue Shopping</a>
@@ -231,57 +230,53 @@ import products from '../data/products';
 </style>
 
 <script type="module">
-  import { getCart } from '../scripts/cart.js';
+  import { getCart, getTotal, formatCartPrice, updateItemQty, removeItem, clearCart } from '/src/scripts/cart.js';
 
-  function formatPrice(value) {
-    const formatter = new Intl.NumberFormat('ro-RO', {
-      style: 'currency',
-      currency: 'RON',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return formatter.format(value);
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function renderCartItems() {
+    console.log('Rendering checkout items...');
     try {
-      const grid = document.getElementById('cart-items');
+      const grid = document.getElementById('checkout-items');
       const emptyState = document.getElementById('cart-empty');
       const summary = document.getElementById('cart-summary');
+      const subtotalEl = document.getElementById('subtotal');
+      const totalEl = document.getElementById('checkout-total');
       
-      if (!grid) return;
+      if (!grid) {
+        console.error('Grid element #checkout-items not found');
+        return;
+      }
 
       const cart = getCart();
+      console.log('Current cart:', cart);
       
       // Clear grid
       grid.innerHTML = '';
 
-      let subtotal = 0;
-
       if (!cart || cart.length === 0) {
-        // Show empty state
-        if (grid) grid.style.display = 'none';
+        grid.style.display = 'none';
         if (emptyState) emptyState.style.display = 'block';
-        // Keep summary visible with 0 values
-        if (summary) summary.style.display = 'block';
-        
-        // Update summary to 0
-        const subtotalEl = document.getElementById('subtotal');
-        const totalEl = document.getElementById('total');
-        if (subtotalEl) subtotalEl.textContent = formatPrice(0);
-        if (totalEl) totalEl.textContent = formatPrice(0);
+        if (subtotalEl) subtotalEl.textContent = formatCartPrice(0);
+        if (totalEl) totalEl.textContent = formatCartPrice(0);
         return;
       }
 
       // Show grid
-      if (grid) grid.style.display = 'grid';
+      grid.style.display = 'grid';
       if (emptyState) emptyState.style.display = 'none';
       if (summary) summary.style.display = 'block';
 
-      // Render each cart item as a cart-item div
+      // Render each cart item
       cart.forEach((item) => {
-        const itemTotal = (item.priceValue || 0) * (item.qty || 1);
-        subtotal += itemTotal;
+        const itemTotal = (Number(item.priceValue) || 0) * (Number(item.qty) || 1);
 
         const itemDiv = document.createElement('div');
         itemDiv.className = 'cart-item';
@@ -299,7 +294,8 @@ import products from '../data/products';
               <h4 class="cart-item__name">${escapeHtml(item.name)}</h4>
             </div>
             <div class="cart-item__price-info">
-              <span class="cart-item__price">${formatPrice(item.priceValue || 0)}</span>
+              <span class="cart-item__price">${formatCartPrice(item.priceValue || 0)}</span>
+              <span class="cart-item__qty-display">x ${item.qty || 1}</span>
             </div>
             <div class="cart-item__qty-controls">
               <button type="button" class="cart-item__qty-btn qty-dec" data-item-id="${item.id}">−</button>
@@ -307,7 +303,7 @@ import products from '../data/products';
               <button type="button" class="cart-item__qty-btn qty-inc" data-item-id="${item.id}">+</button>
             </div>
           </div>
-          <div class="cart-item__total">${formatPrice(itemTotal)}</div>
+          <div class="cart-item__total">${formatCartPrice(itemTotal)}</div>
           <button type="button" class="cart-item__remove" data-item-id="${item.id}">
             <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
@@ -317,34 +313,22 @@ import products from '../data/products';
       });
 
       // Update summary
-      const subtotalEl = document.getElementById('subtotal');
-      const totalEl = document.getElementById('total');
-      if (subtotalEl) subtotalEl.textContent = formatPrice(subtotal);
-      if (totalEl) totalEl.textContent = formatPrice(subtotal);
+      const total = getTotal();
+      if (subtotalEl) subtotalEl.textContent = formatCartPrice(total);
+      if (totalEl) totalEl.textContent = formatCartPrice(total);
 
     } catch (err) {
       console.error('Checkout render error:', err);
     }
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
   // Handle qty buttons and remove buttons
-  document.getElementById('cart-items')?.addEventListener('click', async (e) => {
+  document.getElementById('checkout-items')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
 
     const itemId = btn.getAttribute('data-item-id');
     if (!itemId) return;
-
-    const { updateItemQty, removeItem } = await import('/src/scripts/cart.js');
 
     if (btn.classList.contains('qty-dec')) {
       const cart = getCart();
@@ -372,9 +356,7 @@ import products from '../data/products';
       return;
     }
 
-    const { getCart, clearCart } = await import('/src/scripts/cart.js');
     const cart = getCart();
-
     if (cart.length === 0) {
       alert('Coșul este gol.');
       return;

@@ -9,6 +9,7 @@ export interface Product {
   oldPrice?: string;
   image?: string;
   badge?: string;
+  stoc?: number;
 }
 export interface Props {
   product: Product;
@@ -27,6 +28,11 @@ const { product: p } = Astro.props;
     <div class="card__body">
       <h3 class="card__title">{p.name}</h3>
       <p class="card__meta">{p.category} • {p.size}{p.abv ? ` • ${p.abv}` : ''}</p>
+      {p.stoc !== undefined && (
+        <p class={`stock-indicator ${p.stoc <= 5 ? 'stock--low' : ''}`}>
+          {p.stoc > 0 ? `Stoc: ${p.stoc} buc` : 'Stoc epuizat'}
+        </p>
+      )}
     </div>
   </a>
 
@@ -38,12 +44,20 @@ const { product: p } = Astro.props;
     <div class="qty-row">
       <div class="qty-controls" data-pid={p.id} role="group" aria-label="Cantitate produs">
         <button type="button" class="qty-btn qty-decrease" aria-label="Scade cantitatea">−</button>
-        <input class="qty-input" type="number" value="1" min="1" aria-label="Cantitate" />
+        <input class="qty-input" type="number" value="1" min="1" max={p.stoc} aria-label="Cantitate" />
         <button type="button" class="qty-btn qty-increase" aria-label="Crește cantitatea">+</button>
       </div>
     </div>
 
-    <button class="btn add-full" type="button" data-pid={p.id} aria-label={`Adaugă ${p.name} în coș`}>Add to Cart</button>
+    <button 
+      class="btn add-full" 
+      type="button" 
+      data-pid={p.id} 
+      aria-label={`Adaugă ${p.name} în coș`}
+      disabled={p.stoc === 0}
+    >
+      {p.stoc === 0 ? 'Fără Stoc' : 'Add to Cart'}
+    </button>
 </article>
 
   <script type="module">
@@ -302,6 +316,24 @@ const { product: p } = Astro.props;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .stock-indicator {
+    margin: 0.4rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+  }
+
+  .stock--low {
+    color: #e67e22; /* Warning orange */
+  }
+
+  .add-full:disabled {
+    background: #555;
+    cursor: not-allowed;
+    opacity: 0.6;
+    filter: none;
   }
 
   /* ========== Favorite Button ========== */

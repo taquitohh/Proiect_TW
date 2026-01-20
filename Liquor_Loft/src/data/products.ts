@@ -10,6 +10,7 @@ export type Product = {
   oldPrice?: string;
   image?: string;
   description?: string;
+  stoc?: number;
 };
 
 export const products: Product[] = [

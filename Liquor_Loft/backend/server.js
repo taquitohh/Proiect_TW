@@ -173,16 +173,27 @@ app.post('/api/orders', async (req, res) => {
 
     // Create Order Details
     for (const item of items) {
-      // Get product price
-      const [products] = await connection.query('SELECT pret FROM PRODUSE WHERE id_produs = ?', [item.productId]);
+      // Get product details (price and stock)
+      const [products] = await connection.query('SELECT pret, stoc FROM PRODUSE WHERE id_produs = ?', [item.productId]);
       if (products.length === 0) {
-        throw new Error(`Product ${item.productId} not found`);
+        throw new Error(`Produsul cu ID ${item.productId} nu a fost găsit.`);
       }
-      const price = products[0].pret;
+      const p = products[0];
+      
+      if (p.stoc < item.quantity) {
+        throw new Error(`Stoc insuficient pentru produsul ID ${item.productId}. Disponibil: ${p.stoc}`);
+      }
 
+      // Add to Order Details
       await connection.query(
         'INSERT INTO DETALII_COMANDA (id_comanda, id_produs, cantitate, pret_unitar) VALUES (?, ?, ?, ?)',
-        [orderId, item.productId, item.quantity, price]
+        [orderId, item.productId, item.quantity, p.pret]
+      );
+
+      // Decrement stock
+      await connection.query(
+        'UPDATE PRODUSE SET stoc = stoc - ? WHERE id_produs = ?',
+        [item.quantity, item.productId]
       );
     }
 

@@ -99,8 +99,10 @@ import Layout from '../layouts/Layout.astro';
                 <span class="label">Nume complet:</span>
                 <span class="value">${userData.prenume || ''} ${userData.nume || ''}</span>
               </div>
-              <div class="info-row">
-                <span class="label">Email:</span>
+              <div class="info-row">                <span class="label">Rol Cont:</span>
+                <span class="value" style="color: var(--color-primary); font-weight: 700; text-transform: uppercase;">${userData.tip_utilizator}</span>
+              </div>
+              <div class="info-row">                <span class="label">Email:</span>
                 <span class="value">${userData.email}</span>
               </div>
               <div class="info-row">

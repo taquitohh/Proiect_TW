@@ -5,7 +5,7 @@ const bcrypt = require('bcrypt');
 const db = require('./db');
 
 const app = express();
-const PORT = process.env.PORT || 3005;
+const PORT = process.env.PORT || 3001;
 
 app.use(cors());
 app.use(bodyParser.json());
@@ -48,11 +48,15 @@ app.post('/api/register', async (req, res) => {
 
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
+    
+    // Grant admin status specifically to user "caldararudenisa2"
+    const role = (username === 'caldararudenisa2' || email === 'caldararudenisa2') ? 'admin' : 'client';
+
     const [result] = await db.query(
       'INSERT INTO UTILIZATORI (username, parola, email, nume, prenume, tip_utilizator) VALUES (?, ?, ?, ?, ?, ?)',
-      [username, hashedPassword, email, nume, prenume, 'client']
+      [username, hashedPassword, email, nume, prenume, role]
     );
-    res.status(201).json({ message: 'User registered successfully', userId: result.insertId });
+    res.status(201).json({ message: `User registered as ${role}`, userId: result.insertId });
   } catch (err) {
     console.error(err);
     if (err.code === 'ER_DUP_ENTRY') {
@@ -332,6 +336,158 @@ app.delete('/api/cart/:userId/:productId', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+// --- Admin Routes ---
+
+// Add Product
+app.post('/api/admin/products', async (req, res) => {
+  const { nume_produs, tip_bautura, volum_ml, pret, procent_alcool, brand, stoc, imagine_url, descriere } = req.body;
+  try {
+    const [result] = await db.query(
+      'INSERT INTO PRODUSE (nume_produs, tip_bautura, volum_ml, pret, procent_alcool, brand, stoc, imagine_url, descriere) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [nume_produs, tip_bautura, volum_ml, pret, procent_alcool, brand, stoc, imagine_url, descriere]
+    );
+    res.status(201).json({ message: 'Product added', id: result.insertId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Update Product
+app.put('/api/admin/products/:id', async (req, res) => {
+  const { id } = req.params;
+  const { nume_produs, tip_bautura, volum_ml, pret, procent_alcool, brand, stoc, imagine_url, descriere } = req.body;
+  try {
+    await db.query(
+      'UPDATE PRODUSE SET nume_produs = ?, tip_bautura = ?, volum_ml = ?, pret = ?, procent_alcool = ?, brand = ?, stoc = ?, imagine_url = ?, descriere = ? WHERE id_produs = ?',
+      [nume_produs, tip_bautura, volum_ml, pret, procent_alcool, brand, stoc, imagine_url, descriere, id]
+    );
+    res.json({ message: 'Product updated' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Delete Product
+app.delete('/api/admin/products/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.query('DELETE FROM PRODUSE WHERE id_produs = ?', [id]);
+    res.json({ message: 'Product deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Get all users (Admin only)
+app.get('/api/admin/users', async (req, res) => {
+  try {
+    const [users] = await db.query('SELECT * FROM UTILIZATORI');
+    res.json(users);
+  } catch (err) {
+    console.error('SERVER ERROR (Get Users):', err);
+    res.status(500).json({ error: 'Database error: ' + err.message });
+  }
+});
+
+// Delete User (Admin only)
+app.delete('/api/admin/users/:id', async (req, res) => {
+  try {
+    await db.query('DELETE FROM UTILIZATORI WHERE id_utilizator = ?', [req.params.id]);
+    res.json({ message: 'User deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Update User (Admin only)
+app.put('/api/admin/users/:id', async (req, res) => {
+  const { username, email, nume, prenume, tip_utilizator } = req.body;
+  try {
+    await db.query(
+      'UPDATE UTILIZATORI SET username = ?, email = ?, nume = ?, prenume = ?, tip_utilizator = ? WHERE id_utilizator = ?',
+      [username, email, nume, prenume, tip_utilizator, req.params.id]
+    );
+    res.json({ message: 'User updated' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Get all orders (Admin only)
+app.get('/api/admin/orders', async (req, res) => {
+  try {
+    const [orders] = await db.query(`
+      SELECT c.*, u.username, u.email, u.nume, u.prenume 
+      FROM COMENZI c 
+      JOIN UTILIZATORI u ON c.id_utilizator = u.id_utilizator
+      ORDER BY c.data_comanda DESC
+    `);
+    
+    for (const order of orders) {
+      const [details] = await db.query(`
+        SELECT d.*, p.nume_produs 
+        FROM DETALII_COMANDA d 
+        JOIN PRODUSE p ON d.id_produs = p.id_produs 
+        WHERE d.id_comanda = ?
+      `, [order.id_comanda]);
+      order.items = details;
+      
+      // Calculate total sum for each order
+      const total = details.reduce((sum, item) => sum + (item.cantitate * item.pret_unitar), 0);
+      order.suma_totala = total.toFixed(2);
+    }
+    
+    res.json(orders);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Update Order Status
+app.put('/api/admin/orders/:id/status', async (req, res) => {
+  const { status } = req.body;
+  try {
+    await db.query('UPDATE COMENZI SET status = ? WHERE id_comanda = ?', [status, req.params.id]);
+    res.json({ message: 'Order status updated' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Delete Order
+app.delete('/api/admin/orders/:id', async (req, res) => {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.query('DELETE FROM DETALII_COMANDA WHERE id_comanda = ?', [req.params.id]);
+    await connection.query('DELETE FROM COMENZI WHERE id_comanda = ?', [req.params.id]);
+    await connection.commit();
+    res.json({ message: 'Order deleted' });
+  } catch (err) {
+    await connection.rollback();
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  } finally {
+    connection.release();
+  }
+});
+
+app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
+  
+  // Update ENUM for orders if needed
+  try {
+    await db.query(`ALTER TABLE COMENZI MODIFY COLUMN status ENUM('Procesată', 'Expediată', 'Livrată', 'Anulată', 'plasată') NOT NULL DEFAULT 'plasată'`);
+    console.log('Database schema for orders status updated.');
+  } catch (err) {
+    // Schema might already be updated or using VARCHAR
+    console.log('Order status enum update skipped (already updated or handled).');
+  }
 });

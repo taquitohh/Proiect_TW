@@ -19,6 +19,7 @@ function isActive(href: string): boolean {
         <li><a class={`nav-link ${isActive('/Home') ? 'active' : ''}`} href="/Home">Home</a></li>
         <li><a class={`nav-link ${isActive('/Store') ? 'active' : ''}`} href="/Store">Store</a></li>
         <li><a class={`nav-link ${isActive('/Info') ? 'active' : ''}`} href="/Info">Info</a></li>
+        <li id="nav-admin-link" style="display: none;"><a class={`nav-link ${isActive('/Admin') ? 'active' : ''}`} href="/Admin">Admin</a></li>
       </ul>
     </div>
     <ul class="navbar-right">
@@ -61,6 +62,12 @@ function isActive(href: string): boolean {
         const user = JSON.parse(userStr);
         authText.textContent = user.username || 'Profil';
         loginLink.href = '/Account';
+
+        // Show Admin link if user is "caldararudenisa2" or has admin role
+        const adminLink = document.getElementById('nav-admin-link');
+        if (adminLink && (user.username === 'caldararudenisa2' || user.role === 'admin' || user.tip_utilizator === 'admin')) {
+          adminLink.style.display = 'block';
+        }
         
         // Add logout button if it doesn't exist
         if (!document.getElementById('nav-logout-btn')) {

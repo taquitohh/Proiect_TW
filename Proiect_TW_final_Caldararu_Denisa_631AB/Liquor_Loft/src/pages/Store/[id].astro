@@ -1,0 +1,351 @@
+---
+export const prerender = false;
+import Layout from '../../layouts/Layout.astro';
+import fallbackProducts, { type Product } from '../../data/products';
+
+const API_BASE = import.meta.env.PUBLIC_API_BASE_URL || 'http://localhost:3001';
+
+const formatPrice = (value: unknown) => {
+  if (typeof value === 'number') {
+    return new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' }).format(value);
+  }
+  return typeof value === 'string' ? value : '';
+};
+
+type ApiProduct = {
+  id_produs?: number;
+  id?: number;
+  nume_produs?: string;
+  name?: string;
+  tip_bautura?: string;
+  category?: string;
+  volum_ml?: number;
+  size?: string;
+  procent_alcool?: number;
+  abv?: string;
+  pret?: number | string;
+  price?: string;
+  imagine_url?: string;
+  image?: string;
+  descriere?: string;
+  description?: string;
+  badge?: string;
+  stoc?: number;
+};
+
+const mapProduct = (item: ApiProduct) => ({
+  id: (item.id_produs ?? item.id ?? 0) as number,
+  name: item.nume_produs ?? item.name ?? 'Produs fără nume',
+  category: item.tip_bautura ?? item.category ?? 'Băutură',
+  size: item.volum_ml ? `${item.volum_ml} ml` : item.size ?? '—',
+  abv: item.procent_alcool ? `${item.procent_alcool}%` : item.abv,
+  price: formatPrice(item.pret ?? item.price),
+  image: item.imagine_url ?? item.image,
+  description: item.descriere ?? item.description,
+  badge: item.badge,
+  stoc: item.stoc,
+});
+
+const { id } = Astro.params;
+const pid = Number(id);
+let loadError = '';
+let product: Product | undefined = fallbackProducts.find((p) => p.id === pid);
+
+try {
+  const res = await fetch(`${API_BASE}/api/products/${pid}`);
+  if (!res.ok) {
+    throw new Error(`API response ${res.status}`);
+  }
+  const data = await res.json();
+  product = mapProduct(data);
+} catch (err) {
+  console.error('Eroare la încărcarea produsului din API', err);
+  loadError = product
+    ? 'Nu am putut încărca produsul din API. Afișăm varianta locală.'
+    : 'Nu am putut încărca produsul din API.';
+}
+---
+
+<Layout>
+  <main class="product-page">
+    <div class="container">
+      {product ? (
+        <article class="product">
+          <a class="back" href="/Store">← Înapoi la Magazin</a>
+
+          {loadError && <p class="product__alert" role="status">{loadError}</p>}
+
+          <div class="product-grid">
+            <div class="media">
+              {product.image ? (
+                <img src={product.image} alt={product.name} />
+              ) : (
+                <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+                  <rect width="100%" height="100%" rx="8" fill="url(#g)" />
+                  <defs>
+                    <linearGradient id="g" x1="0" x2="1">
+                      <stop offset="0" stop-color="rgba(128,24,45,0.12)" />
+                      <stop offset="1" stop-color="rgba(196,140,69,0.08)" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              )}
+            </div>
+
+            <div class="meta">
+              {product.badge && <span class="badge">{product.badge}</span>}
+              <button class="fav-btn-detail" type="button" aria-label={`Adaugă ${product.name} la favorite`} data-pid={product.id} aria-pressed="false">♡</button>
+              <h1 class="title">{product.name}</h1>
+              <p class="sub">{product.category} • {product.size}{product.abv ? ` • ${product.abv}` : ''}</p>
+              
+              <p class="stock">
+                {product.stoc !== undefined ? (
+                  product.stoc > 0 ? (
+                    <span class={product.stoc <= 5 ? "low" : ""}>În stoc: {product.stoc} unități</span>
+                  ) : (
+                    <span class="out">Stoc epuizat</span>
+                  )
+                ) : (
+                  <span>Stoc: Verifică disponibilitatea</span>
+                )}
+              </p>
+
+              <div class="price-wrap">
+                {product.oldPrice && <span class="price--old">{product.oldPrice}</span>}
+                <span class="price price--current">{product.price}</span>
+              </div>
+
+              <div class="qty-row">
+                <label class="qty-label">Quantity *</label>
+                <div class="qty-controls" data-pid={product.id} data-product={JSON.stringify(product)}>
+                  <button type="button" class="qty-btn qty-decrease">−</button>
+                  <input class="qty-input" type="number" value="1" min="1" max={product.stoc} aria-label="Cantitate" />
+                  <button type="button" class="qty-btn qty-increase">+</button>
+                </div>
+              </div>
+
+              <button 
+                class="btn btn--primary add-large" 
+                type="button" 
+                id="add-to-cart"
+                disabled={product.stoc === 0}
+              >
+                {product.stoc === 0 ? 'Produs Indisponibil' : 'Add to Cart'}
+              </button>
+
+            </div>
+          </div>
+
+          <section class="product-desc">
+            <p>{product.description}</p>
+          </section>
+          <script type="module">
+            (function(){
+              const container = document.querySelector('.product');
+              if (!container) return;
+              
+              const qtyControls = container.querySelector('.qty-controls');
+              const productData = qtyControls?.getAttribute('data-product');
+              let PRODUCT = null;
+              
+              try {
+                PRODUCT = JSON.parse(productData);
+              } catch (e) {
+                console.error('Failed to parse product data', e);
+                return;
+              }
+              
+              const qtyInput = container.querySelector('.qty-input');
+              const dec = container.querySelector('.qty-decrease');
+              const inc = container.querySelector('.qty-increase');
+              const add = container.querySelector('#add-to-cart');
+              const favBtn = container.querySelector('.fav-btn-detail');
+
+              if (!qtyInput || !dec || !inc || !add) {
+                console.error('Product detail: missing expected controls', { qtyInput, dec, inc, add });
+              }
+
+              async function loadCartModule() {
+                try {
+                  const mod = await import('/src/scripts/cart.js');
+                  const api = mod && (mod.addItem ? mod : mod.default ? mod.default : null);
+                  if (api && typeof api.addItem === 'function') {
+                    return api;
+                  }
+                  console.error('Product detail: cart module missing addItem', mod);
+                  return null;
+                } catch (err) {
+                  console.error('Product detail: failed to load cart module', err);
+                  return null;
+                }
+              }
+
+              async function loadFavoritesModule() {
+                try {
+                  return await import('/src/scripts/favorites.js');
+                } catch (err) {
+                  console.error('Product detail: failed to load favorites module', err);
+                  return null;
+                }
+              }
+
+              if (dec && qtyInput) dec.addEventListener('click', () => {
+                const current = qtyInput.value || '1';
+                qtyInput.value = String(Math.max(1, parseInt(current, 10) - 1));
+                qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
+              });
+              if (inc && qtyInput) inc.addEventListener('click', () => {
+                const current = qtyInput.value || '1';
+                const next = parseInt(current, 10) + 1;
+                // Limit based on stock
+                if (next <= PRODUCT.stoc) {
+                    qtyInput.value = String(next);
+                    qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+              });
+
+              if (qtyInput) qtyInput.addEventListener('input', () => {
+                let val = parseInt(qtyInput.value, 10);
+                if (val > PRODUCT.stoc) qtyInput.value = String(PRODUCT.stoc);
+                if (val < 1) qtyInput.value = "1";
+              });
+
+              if (add && qtyInput) add.addEventListener('click', async () => {
+                try {
+                  const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
+                  
+                  if (qty > PRODUCT.stoc) {
+                      alert(`Stoc insuficient! Disponibil: ${PRODUCT.stoc} buc.`);
+                      return;
+                  }
+
+                  const cartApi = await loadCartModule();
+                  if (!cartApi) return;
+                  cartApi.addItem(PRODUCT, qty);
+                  try { window.dispatchEvent(new CustomEvent('open-cart')); } catch (e) {}
+                } catch (e) {
+                  console.error('Product detail add error', e);
+                }
+              });
+
+              // Handle favorite button
+              if (favBtn) {
+                favBtn.addEventListener('click', async (e) => {
+                  e.preventDefault();
+                  const favModule = await loadFavoritesModule();
+                  if (!favModule) return;
+
+                  const isFav = favModule.toggleFavorite(PRODUCT);
+                  favBtn.setAttribute('aria-pressed', String(isFav));
+                  if (isFav) {
+                    favBtn.textContent = '♥';
+                  } else {
+                    favBtn.textContent = '♡';
+                  }
+                });
+
+                // Initialize favorite button state
+                (async () => {
+                  const favModule = await loadFavoritesModule();
+                  if (!favModule || !PRODUCT) return;
+
+                  if (favModule.isFavorite(PRODUCT.id)) {
+                    favBtn.setAttribute('aria-pressed', 'true');
+                    favBtn.textContent = '♥';
+                  }
+                })();
+              }
+
+              console.debug('Product detail: handlers attached', PRODUCT?.id, PRODUCT?.name);
+            })();
+          </script>
+        </article>
+      ) : (
+        <section class="notfound">
+          {loadError && <p class="product__alert" role="status">{loadError}</p>}
+          <h1>Produs inexistent</h1>
+          <p>Ne pare rău, produsul căutat nu există sau a fost mutat. <a href="/Store">Înapoi la Magazin</a>.</p>
+        </section>
+      )}
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .product-page { padding: 2.25rem 1.25rem; }
+  .container { max-width: 1200px; margin: 0 auto; }
+  .back { display: inline-block; margin-bottom: 1rem; color: var(--color-primary); text-decoration: none; }
+
+  .product__alert {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--color-surface) 94%, black);
+    color: var(--color-text-muted);
+  }
+
+  /* main two-column product layout: big image left, details right */
+  .product { display: block; }
+  .product-grid { display: grid; grid-template-columns: 1fr 480px; gap: 2rem; align-items: start; }
+
+  .media { border-radius: 8px; overflow: hidden; background: color-mix(in oklab, var(--color-surface) 96%, black); display:flex;align-items:center;justify-content:center;padding:0; aspect-ratio: 1 / 1; }
+  .media img { width:100%; height:100%; object-fit:cover; display:block }
+
+  .meta { padding: 0; position: relative; }
+  .badge { display: inline-block; background: var(--color-primary); color: var(--color-on-primary); padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.85rem; }
+
+  .fav-btn-detail { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--color-border); background: transparent; color: var(--color-primary); display: grid; place-items: center; font-size: 20px; cursor: pointer; transition: all 0.2s ease; }
+  .fav-btn-detail:hover { background: color-mix(in oklab, var(--color-primary) 10%, white); }
+  .fav-btn-detail[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); border-color: transparent; }
+
+  .title { margin: 0.25rem 0 0.5rem; font-size: 2rem; color: var(--color-primary); font-weight:700 }
+  .sub { margin: 0 0 1rem; color: var(--color-text-muted); }
+
+  .stock {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #444;
+  }
+  .stock .low {
+    color: #e67e22; /* Warning orange */
+  }
+  .stock .out {
+    color: #e74c3c; /* Error red */
+  }
+
+  .price-wrap { display:flex; align-items:center; gap:1rem; margin: 0.5rem 0 1rem }
+  .price--old { text-decoration: line-through; color: #b84a4a; opacity:0.9 }
+  .price--current { font-weight:800; font-size:1.5rem; color: var(--color-primary) }
+
+  .qty-row { margin-top: 0.5rem; display:flex; justify-content:center }
+  .qty-label { display:block; margin-bottom:0.4rem; color:var(--color-text-muted); font-size:0.9rem; text-align:center }
+  .qty-controls { display:flex; align-items:center; border:1px solid var(--color-border); border-radius:8px; overflow:hidden; width:auto; min-width:140px }
+  .qty-btn { width:44px; height:40px; display:flex; align-items:center; justify-content:center; background:transparent; border:0; color:var(--color-primary); font-size:22px; line-height:1; cursor:pointer; font-family:var(--font-family, Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, Arial) }
+  .qty-input { border:0; text-align:center; width:56px; padding:.45rem; font-weight:700; min-width:48px }
+
+  .add-large { margin-top:1rem; width:100%; padding:14px 36px; border-radius:999px; font-weight:700; background:var(--color-primary); color:var(--color-on-primary); border:0; cursor:pointer }
+
+  .product-desc { margin-top:2rem; padding-top:0.5rem; color:var(--color-text); line-height:1.6 }
+
+  /* responsive: stack on small screens */
+  @media (max-width: 1000px) {
+    .product-grid { grid-template-columns: 1fr 360px; }
+  }
+  @media (max-width: 780px) {
+    .product-grid { grid-template-columns: 1fr; }
+    .media { padding: 1rem }
+    .title { font-size:1.5rem }
+  }
+  /* Hide number input spinners in product detail quantity */
+  .qty-input {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .qty-input::-webkit-outer-spin-button,
+  .qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+</style>

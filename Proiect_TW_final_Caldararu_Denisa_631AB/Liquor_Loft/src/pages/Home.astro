@@ -1,0 +1,646 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import fallbackProducts, { type Product } from '../data/products';
+
+const API_BASE = import.meta.env.PUBLIC_API_BASE_URL || 'http://localhost:3001';
+
+const formatPrice = (value: unknown) => {
+  if (typeof value === 'number') {
+    return new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'RON' }).format(value);
+  }
+  return typeof value === 'string' ? value : '';
+};
+
+type ApiProduct = {
+  id_produs?: number;
+  id?: number;
+  nume_produs?: string;
+  name?: string;
+  tip_bautura?: string;
+  category?: string;
+  volum_ml?: number;
+  size?: string;
+  procent_alcool?: number;
+  abv?: string;
+  pret?: number | string;
+  price?: string;
+  imagine_url?: string;
+  image?: string;
+  descriere?: string;
+  description?: string;
+  badge?: string;
+};
+
+const mapProduct = (item: ApiProduct) => ({
+  id: (item.id_produs ?? item.id ?? 0) as number,
+  name: item.nume_produs ?? item.name ?? 'Produs fără nume',
+  category: item.tip_bautura ?? item.category ?? 'Băutură',
+  size: item.volum_ml ? `${item.volum_ml} ml` : item.size ?? '—',
+  abv: item.procent_alcool ? `${item.procent_alcool}%` : item.abv,
+  price: formatPrice(item.pret ?? item.price),
+  image: item.imagine_url ?? item.image,
+  description: item.descriere ?? item.description,
+  badge: item.badge,
+});
+
+let loadError = '';
+let products: Product[] = fallbackProducts.slice(0, 8);
+
+try {
+  const res = await fetch(`${API_BASE}/api/products`);
+  if (!res.ok) {
+    throw new Error(`API response ${res.status}`);
+  }
+  const data = await res.json();
+  if (Array.isArray(data) && data.length > 0) {
+    products = data.map(mapProduct).slice(0, 8);
+  } else {
+    loadError = 'Nu am primit produse din API, afișăm o selecție locală.';
+  }
+} catch (err) {
+  console.error('Eroare la încărcarea produselor pentru Home', err);
+  loadError = 'Nu am putut încărca produsele din API. Afișăm o selecție locală.';
+}
+---
+
+<Layout>
+  <!-- Section 1: Hero Video -->
+  <section class="hero-section">
+    <div class="video-container">
+      <!-- Video element that plays videos in sequence -->
+      <video id="hero-video" autoplay muted playsinline>
+        <source src="/videos/01.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+      </video>
+      
+      <!-- Button positioned bottom left -->
+      <a href="/Cocktails" class="barman-link">
+        Catre barman →
+      </a>
+    </div>
+  </section>
+
+  <!-- Section 2: Introductory Article -->
+  <section class="intro-section">
+    <div class="intro-container">
+      <h2 class="intro-title">Descoperiți Lumea Spiriturilor Premium</h2>
+      
+      <!-- Block 1: Text Left, Image Right -->
+      <div class="content-block" data-animate>
+        <div class="content-text" data-slide="left">
+          <p>
+            La Liquor Loft, fiecare sticlă este selectată cu grijă pentru a vă oferi 
+            o experiență unică. De la whisky-uri rare la gin-uri artizanale, 
+            descoperim împreună cele mai rafinate spirturi din lume. Pasiunea noastră 
+            pentru calitate ne definește și ne inspiră să vă aducem doar cele mai bune 
+            produse. Explorați colecția noastră și descoperiți aromele care vă vor 
+            cuceri simțurile. Fiecare produs este o poveste, fiecare gust o călătorie 
+            în lumea rafinamentului și a tradițiilor centenare.
+          </p>
+        </div>
+        <div class="content-image" data-slide="right">
+          <img src="/home_page/drink-3507413_1280.jpg" alt="Premium Selection" />
+        </div>
+      </div>
+
+      <!-- Block 2: Image Left, Text Right -->
+      <div class="content-block" data-animate>
+        <div class="content-image" data-slide="left">
+          <img src="/home_page/liquor-2687103_1280.jpg" alt="Crafted Excellence" />
+        </div>
+        <div class="content-text" data-slide="right">
+          <p>
+            Excelența în fiecare detaliu - acesta este angajamentul nostru. 
+            Fiecare brand din colecția noastră reprezintă tradiție, artă și dedicare 
+            pentru perfecțiune. De la procesul de producție până la livrarea către 
+            dumneavoastră, ne asigurăm că fiecare pas respectă cele mai înalte 
+            standarde. Descoperiți măiestria care stă în spatele fiecărei sticle și 
+            lăsați-vă purtați de experiențe senzoriale de neuitat. Calitatea nu este 
+            doar o promisiune, ci o garanție.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Store Preview Slideshow -->
+  <section class="store-preview">
+    <div class="store-container">
+      <h2 class="store-title">Explorează Colecția Noastră</h2>
+      <p class="store-subtitle">Descoperă spiriturile premium selectate special pentru tine</p>
+
+      {loadError && <p class="store-alert" role="status">{loadError}</p>}
+      
+      <div class="slideshow-wrapper">
+        <!-- Previous Arrow -->
+        <button class="slideshow-arrow slideshow-arrow--prev" aria-label="Previous products">
+          <svg viewBox="0 0 24 24" width="32" height="32">
+            <path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+          </svg>
+        </button>
+
+        <!-- Slideshow Container -->
+        <div class="slideshow-container">
+          <div class="slideshow-track">
+            {products.map((product) => (
+              <div class="slideshow-item">
+                <ProductCard product={product} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <!-- Next Arrow -->
+        <button class="slideshow-arrow slideshow-arrow--next" aria-label="Next products">
+          <svg viewBox="0 0 24 24" width="32" height="32">
+            <path fill="currentColor" d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- View Store Button -->
+      <div class="store-cta">
+        <a href="/Store" class="btn-store">
+          Vezi Magazinul →
+        </a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  /* ========== Hero Video Section ========== */
+  .hero-section {
+    width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+
+  .video-container {
+    position: relative;
+    width: 100%;
+    height: 70vh;
+    min-height: 500px;
+    max-height: 800px;
+    overflow: hidden;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Hero video styling */
+  #hero-video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+  }
+
+  /* Barman button - bottom left */
+  .barman-link {
+    position: absolute;
+    bottom: 2rem;
+    left: 2rem;
+    padding: 0;
+    background: transparent;
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 1.3rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    letter-spacing: 0.5px;
+    z-index: 2;
+  }
+    background: transparent;
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 1.3rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    border: none;
+    letter-spacing: 0.5px;
+  }
+
+  .barman-link:hover {
+    color: var(--color-accent);
+    transform: translateX(8px);
+  }
+
+  .barman-link:active {
+    transform: translateX(4px);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .video-container {
+      height: 50vh;
+      min-height: 400px;
+    }
+
+    .barman-link {
+      bottom: 1.5rem;
+      left: 1.5rem;
+      font-size: 1.1rem;
+    }
+  }
+
+  /* ========== Intro Article Section ========== */
+  .intro-section {
+    padding: 5rem 1.5rem;
+    background: transparent;
+    overflow-x: hidden;
+  }
+
+  .intro-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    overflow-x: hidden;
+  }
+
+  .intro-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    text-align: left;
+    margin: 0 0 4rem;
+    letter-spacing: 0.5px;
+  }
+
+  /* Content blocks */
+  .content-block {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: center;
+    margin-bottom: 4rem;
+  }
+
+  .content-block:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Reverse layout for alternating pattern */
+  .content-block.reverse {
+    direction: rtl;
+  }
+
+  .content-block.reverse > * {
+    direction: ltr;
+  }
+
+  .content-text p {
+    font-size: 1.1rem;
+    line-height: 1.7;
+    color: var(--color-text);
+    margin: 0;
+  }
+
+  .content-image {
+    width: 100%;
+    height: 400px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--color-border);
+  }
+
+  .content-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+
+  .content-image:hover img {
+    transform: scale(1.05);
+  }
+
+  /* Animation styles */
+  [data-slide="left"],
+  [data-slide="right"] {
+    opacity: 0;
+    transition: all 1.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  [data-slide="left"] {
+    transform: translateX(-150px);
+  }
+
+  [data-slide="right"] {
+    transform: translateX(150px);
+  }
+
+  [data-slide="left"].slide-in-left,
+  [data-slide="right"].slide-in-right {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  /* Responsive for intro section */
+  @media (max-width: 900px) {
+    .intro-title {
+      font-size: 2rem;
+      margin-bottom: 3rem;
+      text-align: left;
+    }
+
+    .content-block,
+    .content-block.reverse {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+      direction: ltr;
+      margin-bottom: 3rem;
+    }
+
+    .content-image {
+      height: 300px;
+    }
+
+    .content-text p {
+      font-size: 1rem;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .intro-section {
+      padding: 3rem 1rem;
+    }
+
+    .intro-title {
+      font-size: 1.6rem;
+      margin-bottom: 2rem;
+    }
+
+    .content-image {
+      height: 250px;
+    }
+  }
+
+  /* ========== Store Preview Section ========== */
+  .store-preview {
+    padding: 5rem 1.5rem;
+    background: transparent;
+  }
+
+  .store-container {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .store-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    text-align: center;
+    margin: 0 0 0.5rem;
+  }
+
+  .store-subtitle {
+    font-size: 1.2rem;
+    color: var(--color-text-muted);
+    text-align: center;
+    margin: 0 0 3rem;
+  }
+
+  .store-alert {
+    max-width: 720px;
+    margin: 0 auto 2rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: color-mix(in oklab, var(--color-surface) 94%, black);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  /* Slideshow */
+  .slideshow-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 3rem;
+  }
+
+  .slideshow-container {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .slideshow-track {
+    display: flex;
+    gap: 1.5rem;
+    transition: transform 0.5s ease;
+  }
+
+  .slideshow-item {
+    flex: 0 0 220px;
+    min-width: 220px;
+  }
+
+  /* Arrows */
+  .slideshow-arrow {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  .slideshow-arrow:hover {
+    background: color-mix(in oklab, var(--color-primary) 85%, white);
+    transform: scale(1.1);
+  }
+
+  .slideshow-arrow:active {
+    transform: scale(0.95);
+  }
+
+  .slideshow-arrow:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* CTA Button */
+  .store-cta {
+    text-align: center;
+  }
+
+  .btn-store {
+    display: inline-block;
+    padding: 1.2rem 3rem;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    text-decoration: none;
+    border-radius: 12px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  .btn-store:hover {
+    background: color-mix(in oklab, var(--color-primary) 85%, white);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(122, 30, 46, 0.4);
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .store-title {
+      font-size: 2rem;
+    }
+
+    .store-subtitle {
+      font-size: 1rem;
+    }
+
+    .slideshow-arrow {
+      width: 40px;
+      height: 40px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .store-preview {
+      padding: 3rem 1rem;
+    }
+
+    .store-title {
+      font-size: 1.6rem;
+    }
+
+    .slideshow-wrapper {
+      gap: 0.5rem;
+    }
+
+    .slideshow-arrow {
+      width: 35px;
+      height: 35px;
+    }
+
+    .btn-store {
+      padding: 1rem 2rem;
+      font-size: 1rem;
+    }
+  }
+</style>
+
+<script>
+  // Slideshow functionality
+  const track = document.querySelector('.slideshow-track') as HTMLElement;
+  const prevBtn = document.querySelector('.slideshow-arrow--prev') as HTMLButtonElement;
+  const nextBtn = document.querySelector('.slideshow-arrow--next') as HTMLButtonElement;
+  const items = document.querySelectorAll('.slideshow-item');
+  const container = document.querySelector('.slideshow-container') as HTMLElement;
+
+  if (track && prevBtn && nextBtn && items.length > 0 && container) {
+    let currentIndex = 0;
+    const itemWidth = 220 + 24; // card width + gap
+
+    function getMaxIndex() {
+      const containerWidth = container.offsetWidth;
+      const visibleCount = Math.floor(containerWidth / itemWidth);
+      return Math.max(0, items.length - visibleCount);
+    }
+
+    function updateSlideshow() {
+      const maxIndex = getMaxIndex();
+      const offset = -currentIndex * itemWidth;
+      track.style.transform = `translateX(${offset}px)`;
+      
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex >= maxIndex;
+    }
+
+    prevBtn.addEventListener('click', () => {
+      if (currentIndex > 0) {
+        currentIndex--;
+        updateSlideshow();
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      const maxIndex = getMaxIndex();
+      if (currentIndex < maxIndex) {
+        currentIndex++;
+        updateSlideshow();
+      }
+    });
+
+    // Initial state
+    updateSlideshow();
+
+    // Update on resize
+    window.addEventListener('resize', () => {
+      const maxIndex = getMaxIndex();
+      if (currentIndex > maxIndex) {
+        currentIndex = maxIndex;
+      }
+      updateSlideshow();
+    });
+  }
+
+  // Animate content blocks on page load
+  function animateContentBlocks() {
+    const blocks = document.querySelectorAll('[data-animate]');
+    
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const block = entry.target;
+          const leftElements = block.querySelectorAll('[data-slide="left"]');
+          const rightElements = block.querySelectorAll('[data-slide="right"]');
+          
+          leftElements.forEach(el => el.classList.add('slide-in-left'));
+          rightElements.forEach(el => el.classList.add('slide-in-right'));
+          
+          // Stop observing this block after animation
+          observer.unobserve(block);
+        }
+      });
+    }, {
+      threshold: 0.2, // Trigger when 20% of the element is visible
+      rootMargin: '0px'
+    });
+    
+    blocks.forEach(block => observer.observe(block));
+  }
+
+  // Run animations when page loads
+  window.addEventListener('load', animateContentBlocks);
+
+  // Hero video playlist functionality
+  const heroVideo = document.getElementById('hero-video') as HTMLVideoElement;
+  if (heroVideo) {
+    const videos = [
+      '/videos/01.mp4',
+      '/videos/02.mp4',
+      '/videos/03.mp4',
+      '/videos/04.mp4',
+      '/videos/05.mp4'
+    ];
+    let currentVideoIndex = 0;
+
+    heroVideo.addEventListener('ended', () => {
+      currentVideoIndex = (currentVideoIndex + 1) % videos.length;
+      heroVideo.src = videos[currentVideoIndex];
+      heroVideo.load();
+      heroVideo.play();
+    });
+  }
+</script>

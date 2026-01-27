@@ -1,0 +1,174 @@
+---
+// ProductOverlayCard - Optimized for cart overlay
+// Simpler structure without ProductCard complexity
+interface Props {
+  id: number;
+  name: string;
+  price: string;
+  image?: string;
+  qty: number;
+}
+
+const { id, name, price, image, qty } = Astro.props as Props;
+---
+
+<div class="overlay-card" data-item-id={id}>
+  <div class="overlay-card__image">
+    {image ? (
+      <img src={image} alt={name} />
+    ) : (
+      <svg viewBox="0 0 24 24" class="overlay-card__icon" aria-hidden="true">
+        <path fill="currentColor" d="M10 2h4v2h1a1 1 0 0 1 1 1v3a2 2 0 0 1-.59 1.41L14 11v9a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2v-9l-1.41-1.59A2 2 0 0 1 8 8V5a1 1 0 0 1 1-1h1V2Z"/>
+      </svg>
+    )}
+  </div>
+
+  <div class="overlay-card__content">
+    <h4 class="overlay-card__name">{name}</h4>
+    <p class="overlay-card__price">{price}</p>
+    <p class="overlay-card__qty">Qty: <span class="qty-badge">{qty}</span></p>
+  </div>
+
+  <button type="button" class="overlay-card__remove" aria-label={`Remove ${name} from cart`} data-item-id={id}>
+    ✕
+  </button>
+</div>
+
+<style>
+  .overlay-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 80px 1fr 32px;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem;
+    background: color-mix(in oklab, var(--color-surface) 92%, black);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    transition: all 0.2s ease;
+  }
+
+  .overlay-card:hover {
+    border-color: color-mix(in oklab, var(--color-primary) 40%, var(--color-border));
+    background: color-mix(in oklab, var(--color-surface) 88%, black);
+  }
+
+  .overlay-card__image {
+    width: 80px;
+    height: 100px;
+    background: radial-gradient(120% 120% at 30% 30%,
+      color-mix(in oklab, var(--color-primary) 35%, black) 0%,
+      color-mix(in oklab, var(--color-surface) 85%, black) 60%,
+      var(--color-surface) 100%);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .overlay-card__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 0.4rem;
+  }
+
+  .overlay-card__icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .overlay-card__content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .overlay-card__name {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    line-height: 1.2;
+  }
+
+  .overlay-card__price {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .overlay-card__qty {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+  .qty-badge {
+    display: inline-block;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 0.4rem;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-radius: 999px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .overlay-card__remove {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    border-radius: 6px;
+    color: var(--color-primary);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+
+  .overlay-card__remove:hover {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: transparent;
+  }
+
+  .overlay-card__remove:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+    outline-offset: 2px;
+  }
+</style>
+
+<script type="module">
+  (function() {
+    const cards = document.querySelectorAll('.overlay-card[data-item-id]');
+    if (!cards.length) return;
+
+    cards.forEach((card) => {
+      const removeBtn = card.querySelector('.overlay-card__remove');
+      if (!removeBtn) return;
+
+      removeBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        try {
+          const { removeItem } = await import('/src/scripts/cart.js');
+          const itemId = Number(removeBtn.getAttribute('data-item-id'));
+          removeItem(itemId);
+        } catch (err) {
+          console.error('Remove item error:', err);
+        }
+      });
+    });
+  })();
+</script>

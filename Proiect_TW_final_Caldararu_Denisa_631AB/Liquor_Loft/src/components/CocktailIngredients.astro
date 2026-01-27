@@ -1,0 +1,82 @@
+---
+interface Props {
+  ingredients: string[];
+}
+
+const { ingredients } = Astro.props;
+---
+
+<div class="ingredients-section">
+  <h2>Ingrediente</h2>
+  <ul>
+    {ingredients.map((ingredient) => (
+      <li>{ingredient}</li>
+    ))}
+  </ul>
+</div>
+
+<style>
+  .ingredients-section {
+    background: transparent;
+    padding: 1rem 1.5rem;
+    border-radius: 0;
+    backdrop-filter: none;
+    box-shadow: none;
+    clip-path: none;
+    padding-right: 2rem;
+    border: none;
+    text-align: right;
+  }
+
+  .ingredients-section h2 {
+    color: #F4A261;
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+    margin-top: 0;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-shadow: 0 2px 8px rgba(244, 162, 97, 0.4);
+  }
+
+  .ingredients-section ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    text-align: right;
+  }
+
+  .ingredients-section li {
+    color: #E8F5F7;
+    font-size: 1rem;
+    padding: 0.35rem 0;
+    padding-right: 0;
+    position: relative;
+    line-height: 1.6;
+  }
+
+  .ingredients-section li::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    color: #C8E6F0;
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 1024px) {
+    .ingredients-section {
+      clip-path: none;
+      padding: 2rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .ingredients-section h2 {
+      font-size: 1.5rem;
+    }
+
+    .ingredients-section li {
+      font-size: 1rem;
+    }
+  }
+</style>

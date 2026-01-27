@@ -1,0 +1,404 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import fallbackProducts, { type Product } from '../data/products';
+
+const API_BASE = import.meta.env.PUBLIC_API_BASE_URL || 'http://localhost:3001';
+
+const formatPrice = (value: unknown) => {
+  const numeric = typeof value === 'number' ? value : parseFloat(String(value));
+  if (isNaN(numeric)) return '';
+  return new Intl.NumberFormat('ro-RO', { 
+    style: 'currency', 
+    currency: 'RON',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(numeric);
+};
+
+type ApiProduct = {
+  id_produs?: number;
+  id?: number;
+  nume_produs?: string;
+  name?: string;
+  tip_bautura?: string;
+  category?: string;
+  volum_ml?: number;
+  size?: string;
+  procent_alcool?: number;
+  abv?: string;
+  pret?: number | string;
+  price?: string;
+  imagine_url?: string;
+  image?: string;
+  descriere?: string;
+  description?: string;
+  badge?: string;
+  brand?: string;
+};
+
+const mapProduct = (item: ApiProduct) => ({
+  id: (item.id_produs ?? item.id ?? 0) as number,
+  name: item.nume_produs ?? item.name ?? 'Produs fără nume',
+  category: item.tip_bautura ?? item.category ?? 'Băutură',
+  brand: item.brand ?? '',
+  size: item.volum_ml ? `${item.volum_ml} ml` : item.size ?? '—',
+  abv: item.procent_alcool ? `${item.procent_alcool}%` : item.abv,
+  price: formatPrice(item.pret ?? item.price),
+  image: item.imagine_url ?? item.image,
+  description: item.descriere ?? item.description,
+  badge: item.badge,
+});
+
+let products: Product[] = fallbackProducts;
+
+try {
+  const res = await fetch(`${API_BASE}/api/products`);
+  if (res.ok) {
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      products = data.map(mapProduct);
+    }
+  }
+} catch (err) {
+  console.error('Favorites: Error fetching from API', err);
+}
+---
+
+<Layout>
+  <section class="favorites" aria-labelledby="favorites-title">
+    <div class="favorites__container">
+      <header class="favorites__header">
+        <h1 id="favorites-title" class="favorites__title">My Favorites</h1>
+        <p class="favorites__tagline">Your collection of favorite drinks</p>
+      </header>
+
+      <div id="favorites-grid" class="grid">
+        {products.map((p) => (
+          <ProductCard product={p} />
+        ))}
+      </div>
+
+      <div id="favorites-empty" class="favorites-empty" style="display: none;">
+        <p>Your favorites list is empty</p>
+        <a href="/Store" class="btn btn--primary">Continue Shopping</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  /* ========== Shell (same as Store) ========== */
+  .favorites {
+    padding: 3rem 1.25rem;
+  }
+  .favorites__container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .favorites__header {
+    margin-bottom: 1.25rem;
+  }
+  .favorites__title {
+    margin: 0 0 0.35rem;
+    font-size: 1.6rem;
+    color: var(--color-primary);
+  }
+  .favorites__tagline {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  /* ========== Grid (same as Store) ========== */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.25rem;
+    justify-items: start;
+  }
+
+  .favorites-empty {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--color-text-muted);
+  }
+
+  .favorites-empty p {
+    margin: 0 0 2rem;
+    font-size: 1.2rem;
+  }
+
+  .btn {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+  }
+
+  .btn--primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .btn--primary:hover {
+    background: color-mix(in srgb, var(--color-primary) 85%, white 15%);
+    transform: translateY(-1px);
+  }
+
+  /* ========== Card styling (identical to ProductCard) ========== */
+  :global(.favorites .card) {
+    position: relative;
+    background: color-mix(in oklab, var(--color-surface) 96%, black);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-1);
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    outline: none;
+  }
+  :global(.favorites .card:hover) {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--color-primary) 40%, var(--color-border));
+    box-shadow: 0 10px 20px rgba(0,0,0,.35);
+  }
+
+  :global(.favorites .card__link) {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :global(.favorites .badge) {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 9999px;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border: 1px solid color-mix(in oklab, var(--color-primary) 60%, black);
+  }
+
+  :global(.favorites .card__media) {
+    aspect-ratio: 4 / 5;
+    position: relative;
+    background: radial-gradient(120% 120% at 30% 30%,
+      color-mix(in oklab, var(--color-primary) 35%, black) 0%,
+      color-mix(in oklab, var(--color-surface) 85%, black) 60%,
+      var(--color-surface) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  :global(.favorites .card__media img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 1rem;
+  }
+
+  :global(.favorites .bottle) {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: color-mix(in oklab, var(--color-text) 80%, black);
+  }
+
+  :global(.favorites .icon) {
+    width: 64px;
+    height: 64px;
+  }
+
+  :global(.favorites .card__body) {
+    display: block;
+    padding: 0.9rem;
+  }
+
+  :global(.favorites .card__title) {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-primary);
+  }
+
+  :global(.favorites .card__meta) {
+    margin: 0.5rem 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+  }
+
+  :global(.favorites .fav-btn) {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-primary);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  :global(.favorites .fav-btn[aria-pressed="true"]) {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: transparent;
+  }
+
+  :global(.favorites .price-wrap) {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    margin-top: 0.25rem;
+    padding: 0 0.9rem;
+  }
+
+  :global(.favorites .price--old) {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+    opacity: 0.9;
+    font-size: 0.95rem;
+  }
+
+  :global(.favorites .price--current) {
+    font-weight: 800;
+    color: var(--color-primary);
+    font-size: 1.05rem;
+  }
+
+  :global(.favorites .qty-row) {
+    margin-top: 0.6rem;
+    padding: 0 0.9rem;
+    display: flex;
+    justify-content: center;
+  }
+
+  :global(.favorites .qty-controls) {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
+    min-width: 140px;
+  }
+
+  :global(.favorites .qty-btn) {
+    width: 48px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 22px;
+    color: var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  :global(.favorites .qty-input) {
+    flex: 1;
+    text-align: center;
+    padding: 0.45rem 0.6rem;
+    border: 0;
+    font-weight: 700;
+    background: transparent;
+    min-width: 48px;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  :global(.favorites .qty-input::-webkit-outer-spin-button),
+  :global(.favorites .qty-input::-webkit-inner-spin-button) {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  :global(.favorites .add-full) {
+    margin-top: 0.6rem;
+    width: calc(100% - 1.8rem);
+    padding: 0.9rem;
+    margin-left: 0.9rem;
+    margin-right: 0.9rem;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-on-primary);
+    background: linear-gradient(90deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 60%, black 10%));
+    border: 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  :global(.favorites .add-full:hover) {
+    filter: brightness(1.05);
+  }
+
+  /* ========== Responsive tweaks ========== */
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: 1fr; }
+    .favorites__title { font-size: 1.4rem; }
+  }
+</style>
+
+<script type="module">
+  import { getFavorites } from '/src/scripts/favorites.js';
+
+  function filterFavoritesGrid() {
+    const grid = document.getElementById('favorites-grid');
+    const emptyState = document.getElementById('favorites-empty');
+    const cards = grid.querySelectorAll('.card');
+    const favorites = getFavorites();
+    const favoriteIds = favorites.map(f => String(f.id));
+
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      const pidAttr = card.querySelector('.qty-controls')?.getAttribute('data-pid');
+      const cardId = pidAttr ? String(pidAttr) : '';
+      const isFavorited = favoriteIds.includes(cardId);
+
+      if (isFavorited) {
+        card.style.display = '';
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+
+    if (visibleCount === 0) {
+      grid.style.display = 'none';
+      emptyState.style.display = 'block';
+    } else {
+      grid.style.display = 'grid';
+      emptyState.style.display = 'none';
+    }
+  }
+
+  // Initial filter
+  setTimeout(filterFavoritesGrid, 100);
+
+  // Listen for favorites updates from ProductCard
+  window.addEventListener('favorites-updated', () => {
+    setTimeout(filterFavoritesGrid, 50);
+  });
+</script>
+

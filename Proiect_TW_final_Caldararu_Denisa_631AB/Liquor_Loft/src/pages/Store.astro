@@ -1,0 +1,389 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import fallbackProducts, { type Product } from '../data/products';
+
+const API_BASE = import.meta.env.PUBLIC_API_BASE_URL || 'http://localhost:3001';
+
+const formatPrice = (value: unknown) => {
+	const numeric = typeof value === 'number' ? value : parseFloat(String(value));
+	if (isNaN(numeric)) return '';
+	return new Intl.NumberFormat('ro-RO', { 
+		style: 'currency', 
+		currency: 'RON',
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2
+	}).format(numeric);
+};
+
+type ApiProduct = {
+	id_produs?: number;
+	id?: number;
+	nume_produs?: string;
+	name?: string;
+	tip_bautura?: string;
+	category?: string;
+	volum_ml?: number;
+	size?: string;
+	procent_alcool?: number;
+	abv?: string;
+	pret?: number | string;
+	price?: string;
+	imagine_url?: string;
+	image?: string;
+	descriere?: string;
+	description?: string;
+	badge?: string;
+	brand?: string;
+};
+
+const mapProduct = (item: ApiProduct) => ({
+	id: (item.id_produs ?? item.id ?? 0) as number,
+	name: item.nume_produs ?? item.name ?? 'Produs fără nume',
+	category: item.tip_bautura ?? item.category ?? 'Băutură',
+	brand: item.brand ?? '',
+	size: item.volum_ml ? `${item.volum_ml} ml` : item.size ?? '—',
+	abv: item.procent_alcool ? `${item.procent_alcool}%` : item.abv,
+	price: formatPrice(item.pret ?? item.price),
+	image: item.imagine_url ?? item.image,
+	description: item.descriere ?? item.description,
+	badge: item.badge,
+});
+
+let loadError = '';
+let products: Product[] = fallbackProducts;
+
+try {
+	const res = await fetch(`${API_BASE}/api/products`);
+	if (!res.ok) {
+		throw new Error(`API response ${res.status}`);
+	}
+	const data = await res.json();
+	if (Array.isArray(data) && data.length > 0) {
+		products = data.map(mapProduct);		console.log('Products loaded from API:', products.length);
+		// Check for duplicates
+		const absolutProducts = products.filter(p => p.brand === 'Absolut');
+		console.log('Absolut products:', absolutProducts.length, absolutProducts.map(p => p.name));	} else {
+		loadError = 'Nu am primit produse din API, afișăm lista locală.';
+	}
+} catch (err) {
+	console.error('Eroare la încărcarea produselor din API', err);
+	loadError = 'Nu am putut încărca produsele din API. Am afișat lista locală.';
+}
+---
+
+<Layout>
+	<section class="store" aria-labelledby="store-title">
+		<div class="store__container">
+			<header class="store__header">
+				<h1 id="store-title" class="store__title">Magazin</h1>
+				<p class="store__tagline">Selecții rafinate pentru barul tău de acasă. Livrare rapidă. Exclusiv online.</p>
+			</header>
+
+			{loadError && <p class="store__alert" role="status">{loadError}</p>}
+
+			{/* FILTRARE */}
+			<section class="filters-bar">
+				<input type="text" id="filter-name" placeholder="Caută după nume..." class="filter-input" />
+				<div class="filters-dropdown-wrap">
+					<button id="filters-toggle" class="filters-btn" type="button" aria-expanded="false">Filtre ▾</button>
+					<div id="filters-dropdown" class="filters-dropdown">
+						<label>Categorie
+							<select id="filter-category" class="filter-select">
+								<option value="">Toate categoriile</option>
+							</select>
+						</label>
+						<label>Brand
+							<select id="filter-brand" class="filter-select">
+								<option value="">Toate brandurile</option>
+							</select>
+						</label>
+						<label>Volum
+							<select id="filter-size" class="filter-select">
+								<option value="">Toate volumele</option>
+							</select>
+						</label>
+					</div>
+				</div>
+			</section>
+
+		<script type="module" define:vars={{ allProducts: products }}>
+				const categorySelect = document.getElementById('filter-category');
+				const brandSelect = document.getElementById('filter-brand');
+				const sizeSelect = document.getElementById('filter-size');
+				const nameInput = document.getElementById('filter-name');
+				const filtersBtn = document.getElementById('filters-toggle');
+				const filtersDropdown = document.getElementById('filters-dropdown');
+				const groupContainer = document.getElementById('products-wrapper');
+
+				const categories = Array.from(new Set(allProducts.map(p => p.category))).filter(Boolean);
+				categories.forEach(c => {
+					const opt = document.createElement('option');
+					opt.value = c;
+					opt.textContent = c.charAt(0).toUpperCase() + c.slice(1);
+					categorySelect.appendChild(opt);
+				});
+
+				const brands = Array.from(new Set(allProducts.map(p => p.brand))).filter(Boolean);
+				brands.forEach(b => {
+					const opt = document.createElement('option');
+					opt.value = b;
+					opt.textContent = b;
+					brandSelect.appendChild(opt);
+				});
+
+				const sizes = Array.from(new Set(allProducts.map(p => p.size))).filter(Boolean);
+				sizes.forEach(s => {
+					const opt = document.createElement('option');
+					opt.value = s;
+					opt.textContent = s;
+					sizeSelect.appendChild(opt);
+				});
+
+filtersBtn.addEventListener('click', (e) => {
+				e.stopPropagation();
+				const isOpen = filtersDropdown.classList.contains('is-open');
+				if (isOpen) {
+					filtersDropdown.classList.remove('is-open');
+					filtersBtn.classList.remove('active');
+					filtersBtn.setAttribute('aria-expanded', 'false');
+				} else {
+					filtersDropdown.classList.add('is-open');
+					filtersBtn.classList.add('active');
+					filtersBtn.setAttribute('aria-expanded', 'true');
+				}
+			});
+
+			filtersDropdown.addEventListener('click', (e) => {
+				e.stopPropagation();
+			});
+
+			document.addEventListener('click', () => {
+				filtersDropdown.classList.remove('is-open');
+				filtersBtn.classList.remove('active');
+				filtersBtn.setAttribute('aria-expanded', 'false');
+				});
+
+function filterProducts() {
+				const name = nameInput.value.toLowerCase();
+				const category = categorySelect.value;
+				const brand = brandSelect.value;
+				const size = sizeSelect.value;
+				
+				console.log('Filters:', { name, category, brand, size });
+				
+				// Parcurgem toate card-urile existente
+				const allCards = groupContainer.querySelectorAll('.card');
+				let visibleCount = 0;
+				
+				allCards.forEach(card => {
+					const productData = JSON.parse(card.dataset.product);
+					
+					const matchesName = !name || productData.name.toLowerCase().includes(name);
+					const matchesCategory = !category || productData.category === category;
+					const matchesBrand = !brand || productData.brand === brand;
+					const matchesSize = !size || productData.size === size;
+					
+					const matches = matchesName && matchesCategory && matchesBrand && matchesSize;
+					
+					if (matches) {
+						card.style.display = 'flex';
+						visibleCount++;
+						console.log('Showing:', productData.name, productData.brand);
+					} else {
+						card.style.display = 'none';
+					}
+				});
+				
+				console.log('Total visible cards:', visibleCount);
+				
+				// Ascundem secțiunile care nu au niciun card vizibil
+				const allGroups = groupContainer.querySelectorAll('.product-group');
+				allGroups.forEach(group => {
+					const visibleCards = group.querySelectorAll('.card:not([style*="display: none"])');
+					if (visibleCards.length === 0) {
+						group.style.display = 'none';
+					} else {
+						group.style.display = 'block';
+					}
+				});
+			}
+
+				[nameInput, categorySelect, brandSelect, sizeSelect].forEach(el => el.addEventListener('input', filterProducts));
+		</script>
+
+		<div id="products-wrapper">
+			{(() => {
+				const types = Array.from(new Set(products.map(p => p.category)));
+				console.log('Building HTML for categories:', types, 'Total products:', products.length);
+				return types.map(type => (
+					<section class="product-group" aria-labelledby={`group-${type}`}>
+						<h2 class="group-title" id={`group-${type}`}>{type.replace(/\b\w/g, c => c.toUpperCase())}</h2>
+						<div class="grid">
+							{products.filter(p => p.category === type).map((p) => (
+								<ProductCard product={p} />
+							))}
+						</div>
+					</section>
+				));
+			})()}
+		</div>
+		</div>
+	</section>
+</Layout>
+
+<style>
+	.store {
+		padding: 3rem 1.25rem;
+	}
+	.store__container {
+		max-width: 1200px;
+		margin: 0 auto;
+	}
+	.store__header {
+		margin-bottom: 1.25rem;
+	}
+	.store__title {
+		margin: 0 0 0.35rem;
+		font-size: 1.6rem;
+	}
+	.store__tagline {
+		margin: 0;
+		color: var(--color-text-muted);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, 220px);
+		gap: 1.25rem;
+		justify-content: start;
+	}
+
+	@media (max-width: 900px) {
+		.grid {
+			grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+		}
+	}
+	@media (max-width: 520px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	.product-group {
+		margin-bottom: 4rem;
+		padding-bottom: 2.5rem;
+		border-bottom: 2px solid var(--color-border);
+	}
+	.group-title.category-frame {
+		margin: 0 0 2rem 0;
+		font-size: 2.7rem;
+		color: #fff;
+		font-weight: 800;
+		letter-spacing: 0.01em;
+		text-transform: capitalize;
+		background: none;
+		border: none;
+		border-radius: 0;
+		padding: 0;
+		display: block;
+		box-shadow: none;
+	}
+
+	.store__alert {
+		margin: 0 0 1rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--color-border);
+		border-radius: 10px;
+		background: color-mix(in oklab, var(--color-surface) 94%, black);
+		color: var(--color-text-muted);
+	}
+
+	.filters-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.5rem;
+		margin-bottom: 2.5rem;
+		flex-wrap: wrap;
+	}
+	.filter-input {
+		padding: 0.5rem 1rem;
+		border-radius: 8px;
+		border: 1.5px solid var(--color-border);
+		font-size: 1rem;
+		background: var(--color-surface);
+		color: var(--color-text);
+		min-width: 220px;
+	}
+	.filters-dropdown-wrap {
+		position: relative;
+	}
+	.filters-btn {
+		padding: 0.5rem 1.2rem;
+		border-radius: 8px;
+		border: 1.5px solid var(--color-primary);
+		background: var(--color-primary);
+		color: var(--color-on-primary);
+		font-weight: 600;
+		font-size: 1rem;
+		cursor: pointer;
+		transition: background 0.2s;
+	}
+	.filters-btn.active,
+	.filters-btn:hover {
+		background: var(--color-primary-dark, #7a1c2a);
+	}
+	.filters-dropdown {
+		position: absolute;
+		right: 0;
+		top: calc(100% + 0.5rem);
+		min-width: 240px;
+		background: var(--color-surface);
+		border: 1.5px solid var(--color-border);
+		border-radius: 12px;
+		box-shadow: 0 4px 24px 0 rgba(0, 0, 0, 0.15);
+		padding: 1.2rem;
+		z-index: 100;
+		visibility: hidden;
+		opacity: 0;
+		transform: translateY(-10px);
+		transition: visibility 0s 0.2s, opacity 0.2s ease, transform 0.2s ease;
+		pointer-events: none;
+	}
+	.filters-dropdown.is-open {
+		visibility: visible;
+		opacity: 1;
+		transform: translateY(0);
+		transition: opacity 0.2s ease, transform 0.2s ease;
+		pointer-events: auto;
+	}
+	.filters-dropdown label {
+		font-size: 1rem;
+		color: var(--color-text);
+		font-weight: 500;
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+	.filter-select {
+		padding: 0.45rem 0.8rem;
+		border-radius: 7px;
+		border: 1.5px solid var(--color-border);
+		font-size: 1rem;
+		background: var(--color-surface);
+		color: var(--color-text);
+		min-width: 140px;
+	}
+
+	@media (max-width: 900px) {
+		.grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+	@media (max-width: 520px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

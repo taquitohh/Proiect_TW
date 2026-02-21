@@ -7,10 +7,34 @@
 ## Descriere / Description
 
 **Română:**
-Liquor Loft este o aplicație web pentru gestionarea unui magazin de băuturi, cu funcționalități de autentificare, administrare, favorite, coș de cumpărături și pagini de prezentare. Proiectul folosește Astro pentru frontend, Node.js/Express pentru backend și MySQL pentru baza de date.
+Liquor Loft este o platformă completă dedicată unui magazin online de băuturi alcoolice şi non-alcoolice. Proiectul include:
+
+- o interfață modernă construită cu Astro pentru prezentarea produselor:
+  - pagini de home, magazin, detalii produs, cont, admin, favorite, coș și altele;
+  - componente reutilizabile (Card produs, Glas cocktail, ingrediente etc.).
+- un backend Node.js/Express care gestionează autentificarea și logica aplicației:
+  - înregistrare / login cu validare de parole și hashing bcrypt;
+  - API REST pentru produse, comenzi, favorite, coș și funcții administrative;
+  - interacțiune cu o bază de date MySQL/MariaDB (scheme şi migraţii incluse).
+- o bază de date MySQL iniţializată prin scripturi SQL (vezi `backend/init.sql` şi `tabele.sql`).
+
+Toate fișierele sunt organizate în structură clară, cu front‑end în directorul rădăcină și back‑end în `backend/`.
 
 **English:**
-Liquor Loft is a web application for managing a drinks store, featuring authentication, admin panel, favorites, shopping cart, and presentation pages. The project uses Astro for the frontend, Node.js/Express for the backend, and MySQL for the database.
+Liquor Loft is a full-stack platform for an online drinks store. The project includes:
+
+- a modern Astro-based frontend showcasing:
+  - home, store, product detail, account, admin, favorites, cart and other pages;
+  - reusable components (ProductCard, CocktailGlass, ingredients, etc.).
+- a Node.js/Express backend handling authentication and application logic:
+  - registration/login with password validation and bcrypt hashing;
+  - REST API for products, orders, favorites, cart and admin functions;
+  - interaction with a MySQL/MariaDB database (schemas and migrations included).
+- a MySQL database initialized via SQL scripts (`backend/init.sql` and `tabele.sql`).
+
+All files are structured clearly, with the frontend in the root folder and the backend in `backend/`.
+
+> **Notă / Note:** din cauza limitării de spațiu GitHub, anumite poze și clipuri sunt păstrate **local** și nu sunt urcate în depozit. Dacă descărcați proiectul, adăugați manual resursele media necesare (în `public/cocktails_pictures/` etc.) pentru a vedea imagini și video în aplicație.
 
 ---
 

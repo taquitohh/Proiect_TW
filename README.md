@@ -1,7 +1,7 @@
 # Liquor Loft
 
 <p align="center">
-	<img src="Liquor_Loft/public/home_page/demo_site.png" alt="Demo site screenshot" width="600"/>
+	<img src="Liquor_Loft/public/home_page/cocktails-7279423_1280.jpg" alt="Demo site screenshot" width="600"/>
 </p>
 
 ## Descriere / Description

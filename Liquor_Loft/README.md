@@ -29,13 +29,36 @@ Liquor_Loft/
 │   ├── tabele.sql
 │   └── ...
 ├── public/
-## Liquor Loft - Submodul
+# Liquor Loft - Submodul / Submodule
 
 **Română:**
-Acesta este README-ul specific pentru submodulul Liquor_Loft. Pentru prezentarea completă a proiectului, vezi README.md din rădăcina repository-ului.
+Acest fișier README este dedicat doar structurii și utilizării locale a submodulului Liquor_Loft. Pentru prezentarea completă, instrucțiuni de instalare și detalii despre proiect, consultă README.md din rădăcina principală a repository-ului.
 
 **English:**
-This is the README for the Liquor_Loft submodule. For the full project presentation, see the README.md at the root of the repository.
+This README file is dedicated only to the structure and local usage of the Liquor_Loft submodule. For the full presentation, installation instructions, and project details, see the main README.md at the root of the repository.
+
+---
+
+## Structură locală / Local structure
+
+```text
+astro.config.mjs
+docker-compose.yml
+package.json
+backend/
+public/
+src/
+```
+
+---
+
+## Notă / Note
+
+**Română:**
+Acest submodul nu conține prezentarea completă a proiectului. Folosește-l doar pentru dezvoltare locală sau ca parte din proiectul principal.
+
+**English:**
+This submodule does not contain the full project presentation. Use it only for local development or as part of the main project.
 │   ├── css/
 │   └── ...
 ├── src/

@@ -1,0 +1,472 @@
+---
+export interface Product {
+  id: number;
+  name: string;
+  category: string;
+  size: string;
+  abv?: string;
+  price: string;
+  oldPrice?: string;
+  image?: string;
+  badge?: string;
+  stoc?: number;
+}
+export interface Props {
+  product: Product;
+}
+const { product: p } = Astro.props;
+---
+
+<article class="card" data-card-id={`card-${p.id}`} data-product={JSON.stringify(p)}>
+  {p.badge && <span class="badge">{p.badge}</span>}
+  <button class="fav-btn" type="button" aria-label={`Adaugă ${p.name} la favorite`} data-pid={p.id} aria-pressed="false">♡</button>
+
+  <a class="card__link" href={`/Store/${p.id}`} aria-label={`Vezi ${p.name}`}>
+    <div class="card__media" aria-hidden="true">
+      {p.image ? <img src={p.image} alt={p.name} /> : <div class="bottle"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path fill="currentColor" d="M10 2h4v2h1a1 1 0 0 1 1 1v3a2 2 0 0 1-.59 1.41L14 11v9a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2v-9l-1.41-1.59A2 2 0 0 1 8 8V5a1 1 0 0 1 1-1h1V2Z"/></svg></div>}
+    </div>
+    <div class="card__body">
+      <h3 class="card__title">{p.name}</h3>
+      <p class="card__meta">{p.category} • {p.size}{p.abv ? ` • ${p.abv}` : ''}</p>
+      {p.stoc !== undefined && (
+        <p class={`stock-indicator ${p.stoc <= 5 ? 'stock--low' : ''}`}>
+          {p.stoc > 0 ? `Stoc: ${p.stoc} buc` : 'Stoc epuizat'}
+        </p>
+      )}
+    </div>
+  </a>
+
+    <div class="price-wrap">
+      {p.oldPrice && <span class="price--old">{p.oldPrice}</span>}
+      <span class="price price--current">{p.price}</span>
+    </div>
+
+    <div class="qty-row">
+      <div class="qty-controls" data-pid={p.id} role="group" aria-label="Cantitate produs">
+        <button type="button" class="qty-btn qty-decrease" aria-label="Scade cantitatea">−</button>
+        <input class="qty-input" type="number" value="1" min="1" max={p.stoc} aria-label="Cantitate" />
+        <button type="button" class="qty-btn qty-increase" aria-label="Crește cantitatea">+</button>
+      </div>
+    </div>
+
+    <button 
+      class="btn add-full" 
+      type="button" 
+      data-pid={p.id} 
+      aria-label={`Adaugă ${p.name} în coș`}
+      disabled={p.stoc === 0}
+    >
+      {p.stoc === 0 ? 'Fără Stoc' : 'Add to Cart'}
+    </button>
+</article>
+
+  <script type="module">
+    // Attach behaviour for the qty controls for this card immediately —
+    // only import the cart module when the user clicks Add.
+    (function () {
+      const card = document.querySelector('.card[data-card-id]:not([data-init])');
+      if (!card) {
+        console.error('ProductCard: card element not found');
+        return;
+      }
+      card.setAttribute('data-init', 'true');
+
+      const qtyInput = card.querySelector('.qty-input');
+      const dec = card.querySelector('.qty-decrease');
+      const inc = card.querySelector('.qty-increase');
+      const add = card.querySelector('.add-full');
+      const favBtn = card.querySelector('.fav-btn');
+
+      if (!qtyInput || !dec || !inc || !add) {
+        console.error('ProductCard: missing expected controls', { qtyInput, dec, inc, add });
+      }
+
+      function loadProductMeta() {
+        try {
+          return JSON.parse(card.getAttribute('data-product') || '{}');
+        } catch (e) {
+          console.error('ProductCard: failed to parse product data', e);
+          return {};
+        }
+      }
+
+      const productMeta = loadProductMeta();
+      if (!productMeta || typeof productMeta.id === 'undefined') {
+        console.warn('ProductCard: product meta missing id', productMeta);
+      }
+
+      async function loadCartModule() {
+        try {
+          const mod = await import('/src/scripts/cart.js');
+          const api = mod && (mod.addItem ? mod : mod.default ? mod.default : null);
+          if (api && typeof api.addItem === 'function') {
+            return api;
+          }
+          console.error('ProductCard: cart module missing addItem', mod);
+          return null;
+        } catch (err) {
+          console.error('ProductCard: failed to load cart module', err);
+          return null;
+        }
+      }
+
+      async function loadFavoritesModule() {
+        try {
+          const mod = await import('/src/scripts/favorites.js');
+          return mod;
+        } catch (err) {
+          console.error('ProductCard: failed to load favorites module', err);
+          return null;
+        }
+      }
+
+      if (dec && qtyInput) dec.addEventListener('click', () => {
+        const current = qtyInput.value || '1';
+        const next = Math.max(1, parseInt(String(current), 10) - 1);
+        qtyInput.value = String(next);
+        qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      if (inc && qtyInput) inc.addEventListener('click', () => {
+        const current = qtyInput.value || '1';
+        const next = Math.max(1, parseInt(String(current), 10) + 1);
+        qtyInput.value = String(next);
+        qtyInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+
+      if (add && qtyInput) add.addEventListener('click', async () => {
+        try {
+          const current = qtyInput.value || '1';
+          const qty = Math.max(1, parseInt(String(current), 10) || 1);
+          const meta = productMeta || loadProductMeta();
+          if (!meta || typeof meta.id === 'undefined') {
+            console.error('ProductCard: missing product meta for Add to Cart');
+            return;
+          }
+
+          const cartApi = await loadCartModule();
+          if (!cartApi) return;
+          cartApi.addItem({ id: Number(meta.id), name: meta.name, price: meta.price, image: meta.image }, qty);
+          // open overlay if layout listens for this
+          try { window.dispatchEvent(new CustomEvent('open-cart')); } catch (e) {}
+        } catch (err) {
+          console.error('ProductCard add error', err);
+        }
+      });
+
+      // Handle favorite button
+      if (favBtn) {
+        favBtn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const mod = await loadFavoritesModule();
+          if (!mod) return;
+          const favApi = mod.toggleFavorite ? mod : (mod.default || {});
+          if (typeof favApi.toggleFavorite !== 'function') {
+            console.error('ProductCard: favorites module missing toggleFavorite', mod);
+            return;
+          }
+
+          const meta = productMeta || loadProductMeta();
+          if (!meta || meta.id == null) {
+            console.error('ProductCard: missing product meta for favorites');
+            return;
+          }
+
+          const isFav = await favApi.toggleFavorite(meta);
+          favBtn.setAttribute('aria-pressed', String(isFav));
+          if (isFav) {
+            favBtn.textContent = '♥';
+            favBtn.classList.add('is-favorite');
+          } else {
+            favBtn.textContent = '♡';
+            favBtn.classList.remove('is-favorite');
+          }
+        });
+
+        // Initialize favorite button state
+        (async () => {
+          const mod = await loadFavoritesModule();
+          if (!mod) return;
+          const favApi = mod.isFavorite ? mod : (mod.default || {});
+          if (typeof favApi.isFavorite !== 'function') return;
+
+          const meta = productMeta || loadProductMeta();
+          if (!meta || meta.id == null) return;
+
+          if (favApi.isFavorite(meta.id)) {
+            favBtn.setAttribute('aria-pressed', 'true');
+            favBtn.textContent = '♥';
+            favBtn.classList.add('is-favorite');
+          }
+        })();
+      }
+
+      console.debug('ProductCard: handlers attached', productMeta?.id, productMeta?.name);
+    })();
+  </script>
+
+<style>
+  /* ========== Card Container ========== */
+  .card {
+    position: relative;
+    background: color-mix(in oklab, var(--color-surface) 96%, black);
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-1);
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    outline: none;
+    width: 220px;
+    height: auto;
+    min-height: 450px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--color-primary) 40%, var(--color-border));
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  /* ========== Link ========== */
+  .card__link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    flex: 1;
+  }
+
+  .card__link:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
+
+  /* ========== Badge ========== */
+  .badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 9999px;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    border: 1px solid color-mix(in oklab, var(--color-primary) 60%, black);
+  }
+
+  /* ========== Media (Product Image) ========== */
+  .card__media {
+    aspect-ratio: 3 / 4;
+    position: relative;
+    background: radial-gradient(120% 120% at 30% 30%,
+      color-mix(in oklab, var(--color-primary) 35%, black) 0%,
+      color-mix(in oklab, var(--color-surface) 85%, black) 60%,
+      var(--color-surface) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    padding: 0;
+  }
+
+  .bottle {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: color-mix(in oklab, var(--color-text) 80%, black);
+  }
+
+  .icon {
+    width: 64px;
+    height: 64px;
+  }
+
+  /* ========== Body (Title + Meta) ========== */
+  .card__body {
+    display: block;
+    padding: 0.9rem;
+    min-height: 70px; /* Fixed height to keep cards uniform */
+  }
+
+  .card__title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    /* Truncate to single line */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card__meta {
+    margin: 0.5rem 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    /* Truncate to single line */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stock-indicator {
+    margin: 0.4rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+  }
+
+  .stock--low {
+    color: #e67e22; /* Warning orange */
+  }
+
+  .add-full:disabled {
+    background: #555;
+    cursor: not-allowed;
+    opacity: 0.6;
+    filter: none;
+  }
+
+  /* ========== Favorite Button ========== */
+  .fav-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-primary);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .fav-btn:hover {
+    background: color-mix(in oklab, var(--color-primary) 10%, white);
+  }
+
+  .fav-btn[aria-pressed="true"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: transparent;
+  }
+
+  /* ========== Price ========== */
+  .price-wrap {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    margin-top: 0.25rem;
+    padding: 0 0.9rem;
+  }
+
+  .price--old {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+    opacity: 0.9;
+    font-size: 0.95rem;
+  }
+
+  .price--current {
+    font-weight: 800;
+    color: var(--color-primary);
+    font-size: 1.05rem;
+  }
+
+  /* ========== Quantity Controls ========== */
+  .qty-row {
+    margin-top: 0.6rem;
+    padding: 0 0.9rem;
+    display: flex;
+    justify-content: center;
+  }
+
+  .qty-controls {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    overflow: hidden;
+    min-width: 140px;
+  }
+
+  .qty-btn {
+    width: 48px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 22px;
+    color: var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-family: var(--font-family, Poppins, system-ui, -apple-system, 'Segoe UI', Roboto, Arial);
+    transition: all 0.2s ease;
+  }
+
+  .qty-btn:hover {
+    background: color-mix(in oklab, var(--color-primary) 10%, white);
+  }
+
+  .qty-input {
+    flex: 1;
+    text-align: center;
+    padding: 0.45rem 0.6rem;
+    border: 0;
+    font-weight: 700;
+    background: transparent;
+    min-width: 48px;
+    font-family: inherit;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .qty-input::-webkit-outer-spin-button,
+  .qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* ========== Add to Cart Button ========== */
+  .add-full {
+    margin-top: 0.6rem;
+    margin-left: 0.9rem;
+    margin-right: 0.9rem;
+    margin-bottom: 0.9rem;
+    width: calc(100% - 1.8rem);
+    padding: 0.9rem;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-on-primary);
+    background: linear-gradient(90deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 60%, black 10%));
+    border: 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .add-full:hover {
+    filter: brightness(1.05);
+  }
+
+  .add-full:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-primary) 60%, white 10%);
+    outline-offset: 2px;
+  }
+</style>

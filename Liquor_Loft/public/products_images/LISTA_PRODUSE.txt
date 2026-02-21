@@ -1,0 +1,130 @@
+LISTA PRODUSE - Liquor Loft
+=============================
+
+Nume fișier imagine: [număr].jpeg (exemplu: 1.jpeg, 2.jpeg, etc.)
+
+1. Jack Daniel's Old No.7
+2. Jack Daniels Gentleman Jack
+3. Jameson Irish Whiskey
+4. Jameson Black Barrel
+5. Chivas Regal 12
+6. Chivas Regal 18
+7. Johnnie Walker Red Label
+8. Johnnie Walker Black Label
+9. Johnnie Walker Blue Label
+10. Ballantines Finest
+11. Glenfiddich 12 YO
+12. Glenlivet 12 YO
+13. Macallan Double Cask 12
+14. Lagavulin 16 YO
+15. Talisker 10 YO
+16. Absolut Blue
+17. Absolut Elyx
+18. Smirnoff Red
+19. Smirnoff Black
+20. Finlandia Vodka
+21. Belvedere Vodka
+22. Grey Goose
+23. Russian Standard
+24. Ciroc Vodka
+25. Beluga Noble
+26. Nemiroff Original
+27. Zubrowka Bison Grass
+28. Havana Club 3 YO
+29. Havana Club 7 YO
+30. Captain Morgan Spiced
+31. Bacardi Carta Blanca
+32. Bacardi Carta Negra
+33. Zacapa 23
+34. Diplomatico Reserva
+35. Dictador 12 YO
+36. Plantation Original Dark
+37. Mount Gay Eclipse
+38. Appleton Estate Signature
+39. Kraken Black Spiced
+40. Gordons London Dry
+41. Bombay Sapphire
+42. Beefeater London Dry
+43. Tanqueray
+44. Hendricks
+45. Monkey 47
+46. Bulldog Gin
+47. Citadelle Gin
+48. Brokers Gin
+49. Tanqueray No Ten
+50. Jose Cuervo Especial
+51. Olmeca Blanco
+52. Olmeca Reposado
+53. Don Julio Blanco
+54. Patron Silver
+55. 1800 Reposado
+56. Herradura Reposado
+57. Clase Azul Reposado
+58. Hennessy VS
+59. Hennessy VSOP
+60. Martell VS
+61. Martell VSOP
+62. Remy Martin VSOP
+63. Courvoisier VS
+64. Courvoisier VSOP
+65. Hine Rare VSOP
+66. Metaxa 5*
+67. Metaxa 7*
+68. Vecchia Romagna
+69. Carlos I
+70. Torres 10
+71. Torres 15
+72. Lepanto Solera
+73. Fundador
+74. Jagermeister
+75. Baileys Original
+76. Disaronno Amaretto
+77. Cointreau
+78. Kahlua
+79. Limoncello Villa Massa
+80. Sambuca Molinari
+81. Frangelico
+82. Drambuie
+83. Amaretto Adriatico
+84. Aperol
+85. Campari
+86. Martini Bianco
+87. Martini Rosso
+88. Martini Extra Dry
+89. Cinzano Rosso
+90. Select Aperitivo
+91. Ramazzotti Aperitivo
+92. Lillet Blanc
+93. Heineken
+94. Ursus Premium
+95. Becks
+96. Corona Extra
+97. Peroni Nastro Azzurro
+98. Guinness Draught
+99. Stella Artois
+100. Tuborg
+101. Timișoreana
+102. Ciuc Premium
+103. Silva Dark
+104. Carlsberg
+105. Holsten
+106. Kozel Dark
+107. Leffe Blonde
+108. Hoegaarden
+109. Paulaner Weissbier
+110. Erdinger Weissbier
+111. Somersby Apple
+112. Somersby Pear
+113. Strongbow Gold
+114. Strongbow Red Berries
+115. Rekorderlig Strawberry Lime
+
+=============================
+Total: 115 produse
+
+IMPORTANT: 
+- Salvează imaginile în acest folder (public/products_images/)
+- Numele fișierelor: 1.jpeg, 2.jpeg, 3.jpeg, ... 115.jpeg
+- Dacă .jpeg nu merge, redenumește toate în .jpg (1.jpg, 2.jpg, etc.)
+- Dimensiune recomandată: 600x800 pixeli
+- Format: JPEG

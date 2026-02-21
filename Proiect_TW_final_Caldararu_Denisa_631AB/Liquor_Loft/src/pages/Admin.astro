@@ -1,0 +1,740 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout>
+  <section class="admin-dashboard">
+    <div class="container">
+      <header class="admin-header">
+        <h1>Control Panel - Administrator</h1>
+        <p>Bun venit, Denisa! Aici poți gestiona baza de date a magazinului.</p>
+      </header>
+
+      <div class="admin-tabs">
+        <button class="tab-btn active" data-tab="products">Magazin (Produse)</button>
+        <button class="tab-btn" data-tab="users">Utilizatori</button>
+        <button class="tab-btn" data-tab="orders">Comenzi</button>
+      </div>
+
+      <div id="tab-content">
+        <!-- Products Tab -->
+        <div id="products-tab" class="tab-pane active">
+          <div class="action-bar">
+            <button id="add-product-btn" class="btn btn--primary"> + Adaugă Produs Nou</button>
+          </div>
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Imagine</th>
+                  <th>Nume</th>
+                  <th>Categorie</th>
+                  <th>Preț</th>
+                  <th>Stoc</th>
+                  <th>Acțiuni</th>
+                </tr>
+              </thead>
+              <tbody id="products-list">
+                <tr><td colspan="7">Se încarcă baza de date...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Users Tab -->
+        <div id="users-tab" class="tab-pane">
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Username</th>
+                  <th>Email</th>
+                  <th>Nume</th>
+                  <th>Rol</th>
+                  <th>Creat la</th>
+                  <th>Acțiuni</th>
+                </tr>
+              </thead>
+              <tbody id="users-list">
+                <tr><td colspan="7">Se încarcă lista de utilizatori...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Orders Tab -->
+        <div id="orders-tab" class="tab-pane">
+           <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Client</th>
+                  <th>Dată Comandă</th>
+                  <th>Status</th>
+                  <th>Total</th>
+                  <th>Produse</th>
+                  <th>Acțiuni</th>
+                </tr>
+              </thead>
+              <tbody id="orders-list">
+                <tr><td colspan="7">Se încarcă comenzile...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div id="order-modal" class="modal">
+      <div class="modal-content">
+        <button type="button" class="close-modal" onclick="document.getElementById('order-modal').style.display='none'">&times;</button>
+        <h2>Detalii Comandă #<span id="order-id-title"></span></h2>
+        <div id="order-details-content"></div>
+        <div class="form-actions">
+           <button type="button" class="btn-cancel" onclick="document.getElementById('order-modal').style.display='none'">Închide</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Edit Modal -->
+    <div id="user-modal" class="modal">
+      <div class="modal-content">
+        <button type="button" class="close-modal" id="close-user-modal-x">&times;</button>
+        <h2>Editează Utilizator</h2>
+        <form id="user-form">
+          <input type="hidden" id="edit-user-id" />
+          <div class="form-group">
+            <label for="u-username">Username</label>
+            <input type="text" id="u-username" required />
+          </div>
+          <div class="form-group">
+            <label for="u-email">Email</label>
+            <input type="email" id="u-email" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="u-prenume">Prenume</label>
+              <input type="text" id="u-prenume" />
+            </div>
+            <div class="form-group">
+              <label for="u-nume">Nume</label>
+              <input type="text" id="u-nume" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="u-role">Rol Utilizator</label>
+            <select id="u-role" class="status-select" style="width: 100%; padding: 1rem;">
+              <option value="client">Client (Membru)</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-cancel" id="cancel-user-btn">Renunță</button>
+            <button type="submit" class="btn-save">Salvează Modificări</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div id="product-modal" class="modal">
+      <div class="modal-content">
+        <button type="button" class="close-modal" id="close-modal-x">&times;</button>
+        <h2 id="modal-title">Modifică Produs</h2>
+        <form id="product-form">
+          <input type="hidden" id="edit-id" />
+          <div class="form-group">
+            <label for="p-name">Nume Produs</label>
+            <input type="text" id="p-name" placeholder="Ex: Jack Daniel's Old No. 7" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="p-type">Categorie (whisky, vodka, etc.)</label>
+              <input type="text" id="p-type" placeholder="Ex: whisky" required />
+            </div>
+            <div class="form-group">
+              <label for="p-brand">Brand</label>
+              <input type="text" id="p-brand" placeholder="Ex: Tennessee Whiskey" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="p-vol">Volum (ml)</label>
+              <input type="number" id="p-vol" placeholder="700" required />
+            </div>
+            <div class="form-group">
+              <label for="p-abv">Alcool (%)</label>
+              <input type="number" step="0.1" id="p-abv" placeholder="40" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="p-price">Preț (RON)</label>
+              <input type="number" step="0.01" id="p-price" placeholder="120.00" required />
+            </div>
+            <div class="form-group">
+              <label for="p-stock">Stoc disponibil</label>
+              <input type="number" id="p-stock" placeholder="24" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="p-img">URL Imagine (ex: /products_images/...)</label>
+            <input type="text" id="p-img" placeholder="/products_images/whisky/jack.png" />
+          </div>
+          <div class="form-group">
+            <label for="p-desc">Descriere Detaliată</label>
+            <textarea id="p-desc" rows="6" placeholder="Introduceți o descriere atractivă pentru produs..."></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" id="cancel-btn" class="btn-cancel">Renunță</button>
+            <button type="submit" class="btn-save">Salvează Modificările</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:3001' : '';
+    
+    // Authorization Check
+    document.addEventListener('DOMContentLoaded', () => {
+      const userStr = sessionStorage.getItem('user');
+      if (!userStr) { window.location.href = '/Log'; return; }
+      
+      const user = JSON.parse(userStr);
+      // Strict check for caldararudenisa2
+      if (user.username !== 'caldararudenisa2' && user.role !== 'admin' && user.tip_utilizator !== 'admin') {
+        window.location.href = '/Home';
+        return;
+      }
+      
+      initTabs();
+      loadProducts();
+      initProductModal();
+      initUserModal();
+    });
+
+    function initTabs() {
+      const tabs = document.querySelectorAll('.tab-btn');
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+          const target = tab.getAttribute('data-tab');
+          document.getElementById(`${target}-tab`).classList.add('active');
+          
+          if (target === 'products') loadProducts();
+          if (target === 'users') loadUsers();
+          if (target === 'orders') loadOrders();
+        });
+      });
+    }
+
+    // --- Products API ---
+    async function loadProducts() {
+      const tbody = document.getElementById('products-list');
+      try {
+        const res = await fetch(`${API_BASE}/api/products`);
+        const products = await res.json();
+        
+        tbody.innerHTML = products.map(p => `
+          <tr>
+            <td>${p.id_produs}</td>
+            <td><img src="${p.imagine_url || '/products_images/default.jpg'}" width="35" height="45" style="object-fit:contain; border-radius:4px;"/></td>
+            <td><strong>${p.nume_produs}</strong></td>
+            <td>${p.tip_bautura}</td>
+            <td>${p.pret} RON</td>
+            <td>${p.stoc}</td>
+            <td>
+              <button class="edit-btn action-icon" data-id="${p.id_produs}" title="Modifică">📝</button>
+              <button class="delete-btn action-icon" data-id="${p.id_produs}" title="Șterge">❌</button>
+            </td>
+          </tr>
+        `).join('');
+        
+        document.querySelectorAll('.edit-btn').forEach(btn => {
+           btn.addEventListener('click', () => openProductModal(btn.getAttribute('data-id')));
+        });
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+           btn.addEventListener('click', () => deleteProduct(btn.getAttribute('data-id')));
+        });
+        
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="7">Eroare la conectarea cu baza de date.</td></tr>';
+      }
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('Sigur vrei să ștergi definitiv acest produs din baza de date?')) return;
+        try {
+            const res = await fetch(`${API_BASE}/api/admin/products/${id}`, { method: 'DELETE' });
+            if (res.ok) loadProducts();
+            else alert('Eroare la ștergere');
+        } catch (e) { console.error(e); }
+    }
+
+    // --- Users API ---
+    async function loadUsers() {
+      const tbody = document.getElementById('users-list');
+      try {
+        console.log('Fetching users from:', `${API_BASE}/api/admin/users`);
+        const res = await fetch(`${API_BASE}/api/admin/users`);
+        if (!res.ok) {
+           const errData = await res.json().catch(() => ({}));
+           throw new Error(errData.error || `Server error: ${res.status}`);
+        }
+        
+        const users = await res.json();
+        if (!Array.isArray(users)) throw new Error('Format date invalid (nu este un array)');
+
+        tbody.innerHTML = users.map(u => `
+          <tr>
+            <td>${u.id_utilizator}</td>
+            <td><strong>${u.username}</strong></td>
+            <td>${u.email}</td>
+            <td>${u.prenume || ''} ${u.nume || ''}</td>
+            <td><span class="role-badge ${u.tip_utilizator}">${u.tip_utilizator}</span></td>
+            <td>${u.data_creare ? new Date(u.data_creare).toLocaleDateString('ro-RO') : 'N/A'}</td>
+            <td>
+              <button class="edit-user-btn action-icon" data-id="${u.id_utilizator}" title="Editează Utilizator">📝</button>
+              ${u.username !== 'caldararudenisa2' ? `
+                <button class="delete-user-btn action-icon" data-id="${u.id_utilizator}" title="Șterge Utilizator">❌</button>
+              ` : '<em>Admin activ</em>'}
+            </td>
+          </tr>
+        `).join('');
+
+        document.querySelectorAll('.edit-user-btn').forEach(btn => {
+           btn.addEventListener('click', () => openUserModal(btn.getAttribute('data-id')));
+        });
+        document.querySelectorAll('.delete-user-btn').forEach(btn => {
+           btn.addEventListener('click', () => deleteUser(btn.getAttribute('data-id')));
+        });
+      } catch (err) {
+        console.error('Users Load Error:', err);
+        tbody.innerHTML = `<tr><td colspan="7">Eroare: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function deleteUser(id) {
+        if (!confirm('Ești sigur că vrei să ștergi acest utilizator și toate datele sale?')) return;
+        try {
+            const res = await fetch(`${API_BASE}/api/admin/users/${id}`, { method: 'DELETE' });
+            if (res.ok) loadUsers();
+            else alert('Eroare la ștergerea utilizatorului');
+        } catch (e) { console.error(e); }
+    }
+
+    // --- User Modal Logic ---
+    const userModal = document.getElementById('user-modal');
+    const userForm = document.getElementById('user-form');
+
+    function initUserModal() {
+        document.getElementById('cancel-user-btn').onclick = () => userModal.style.display = 'none';
+        document.getElementById('close-user-modal-x').onclick = () => userModal.style.display = 'none';
+        
+        userForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-user-id').value;
+            const data = {
+                username: document.getElementById('u-username').value,
+                email: document.getElementById('u-email').value,
+                prenume: document.getElementById('u-prenume').value,
+                nume: document.getElementById('u-nume').value,
+                tip_utilizator: document.getElementById('u-role').value
+            };
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/users/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) {
+                    userModal.style.display = 'none';
+                    loadUsers();
+                } else {
+                    alert('Eroare la salvare.');
+                }
+            } catch (err) { console.error(err); }
+        };
+    }
+
+    async function openUserModal(id) {
+        try {
+            const res = await fetch(`${API_BASE}/api/admin/users`);
+            const users = await res.json();
+            const u = users.find(user => user.id_utilizator == id);
+            
+            if (!u) return;
+
+            document.getElementById('edit-user-id').value = u.id_utilizator;
+            document.getElementById('u-username').value = u.username;
+            document.getElementById('u-email').value = u.email;
+            document.getElementById('u-prenume').value = u.prenume || '';
+            document.getElementById('u-nume').value = u.nume || '';
+            document.getElementById('u-role').value = u.tip_utilizator;
+            
+            userModal.style.display = 'flex';
+        } catch (e) { console.error(e); }
+    }
+
+    // --- Orders API ---
+    async function loadOrders() {
+      const tbody = document.getElementById('orders-list');
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/orders`);
+        const orders = await res.json();
+        
+        tbody.innerHTML = orders.map(o => `
+          <tr>
+            <td>#${o.id_comanda}</td>
+            <td>
+              <strong>${o.username}</strong><br/>
+              <small>${o.prenume} ${o.nume}</small>
+            </td>
+            <td>${new Date(o.data_comanda).toLocaleString('ro-RO')}</td>
+            <td>
+              <select class="status-select" data-id="${o.id_comanda}">
+                <option value="plasată" ${o.status === 'plasată' || o.status === 'Plasată' ? 'selected' : ''}>Plasată (Nouă)</option>
+                <option value="Procesată" ${o.status === 'Procesată' ? 'selected' : ''}>Procesată</option>
+                <option value="Expediată" ${o.status === 'Expediată' ? 'selected' : ''}>Expediată</option>
+                <option value="Livrată" ${o.status === 'Livrată' || o.status === 'livrată' ? 'selected' : ''}>Livrată</option>
+                <option value="Anulată" ${o.status === 'Anulată' || o.status === 'anulată' ? 'selected' : ''}>Anulată</option>
+              </select>
+            </td>
+            <td><strong>${o.suma_totala} RON</strong></td>
+            <td>
+               <button class="view-order-btn btn--small" data-id="${o.id_comanda}">Vezi Produse</button>
+            </td>
+            <td>
+              <button class="delete-order-btn action-icon" data-id="${o.id_comanda}" title="Șterge Comandă">❌</button>
+            </td>
+          </tr>
+        `).join('');
+
+        document.querySelectorAll('.status-select').forEach(select => {
+           select.addEventListener('change', (e) => updateOrderStatus(select.getAttribute('data-id'), e.target.value));
+        });
+        document.querySelectorAll('.view-order-btn').forEach(btn => {
+           btn.addEventListener('click', () => viewOrderDetails(btn.getAttribute('data-id')));
+        });
+        document.querySelectorAll('.delete-order-btn').forEach(btn => {
+           btn.addEventListener('click', () => deleteOrder(btn.getAttribute('data-id')));
+        });
+
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="7">Eroare la încărcare comenzi.</td></tr>';
+      }
+    }
+
+    async function updateOrderStatus(id, status) {
+        try {
+            const res = await fetch(`${API_BASE}/api/admin/orders/${id}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            if (res.ok) {
+                // Arătăm o mică confirmare vizuală
+                console.log(`Status updated to ${status} for order #${id}`);
+                // Reîncărcăm comenzile pentru a confirma că s-a salvat corect
+                loadOrders();
+            } else {
+                alert('Eroare la actualizarea statusului');
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    async function deleteOrder(id) {
+        if (!confirm('Ștergerea comenzii va elimina și detaliile produselor. Continui?')) return;
+        try {
+            const res = await fetch(`${API_BASE}/api/admin/orders/${id}`, { method: 'DELETE' });
+            if (res.ok) loadOrders();
+            else alert('Eroare la ștergerea comenzii');
+        } catch (e) { console.error(e); }
+    }
+
+    async function viewOrderDetails(id) {
+        try {
+            const res = await fetch(`${API_BASE}/api/admin/orders`);
+            const orders = await res.json();
+            const order = orders.find(o => o.id_comanda == id);
+            
+            if (!order) return;
+
+            document.getElementById('order-id-title').textContent = id;
+            const content = document.getElementById('order-details-content');
+            
+            let html = `
+              <div class="order-info-grid">
+                <div><strong>Client:</strong> ${order.prenume} ${order.nume} (${order.username})</div>
+                <div><strong>Email:</strong> ${order.email}</div>
+                <div><strong>Data:</strong> ${new Date(order.data_comanda).toLocaleString('ro-RO')}</div>
+                <div><strong>Total:</strong> ${order.suma_totala} RON</div>
+              </div>
+              <hr style="margin: 1.5rem 0; opacity: 0.1;"/>
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Produs</th>
+                    <th>Cantitate</th>
+                    <th>Preț Unitar</th>
+                    <th>Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${order.items.map(item => `
+                    <tr>
+                      <td>${item.nume_produs}</td>
+                      <td>${item.cantitate}</td>
+                      <td>${item.pret_unitar} RON</td>
+                      <td>${(item.cantitate * item.pret_unitar).toFixed(2)} RON</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            `;
+            
+            content.innerHTML = html;
+            document.getElementById('order-modal').style.display = 'flex';
+        } catch (e) { console.error(e); }
+    }
+
+    // --- Modal Logic ---
+    const modal = document.getElementById('product-modal');
+    const form = document.getElementById('product-form');
+
+    function initProductModal() {
+        document.getElementById('add-product-btn').onclick = () => {
+            form.reset();
+            document.getElementById('edit-id').value = '';
+            document.getElementById('modal-title').textContent = 'Adaugă Produs Nou';
+            modal.style.display = 'flex';
+        };
+        document.getElementById('cancel-btn').onclick = () => modal.style.display = 'none';
+        document.getElementById('close-modal-x').onclick = () => modal.style.display = 'none';
+        
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const data = {
+                nume_produs: document.getElementById('p-name').value,
+                tip_bautura: document.getElementById('p-type').value,
+                brand: document.getElementById('p-brand').value,
+                volum_ml: document.getElementById('p-vol').value,
+                procent_alcool: document.getElementById('p-abv').value,
+                pret: document.getElementById('p-price').value,
+                stoc: document.getElementById('p-stock').value,
+                imagine_url: document.getElementById('p-img').value,
+                descriere: document.getElementById('p-desc').value
+            };
+            
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_BASE}/api/admin/products/${id}` : `${API_BASE}/api/admin/products`;
+            
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) {
+                    modal.style.display = 'none';
+                    loadProducts();
+                } else {
+                    alert('Eroare la salvare. Verificați datele.');
+                }
+            } catch (err) { console.error(err); }
+        };
+    }
+
+    async function openProductModal(id) {
+        try {
+            const res = await fetch(`${API_BASE}/api/products/${id}`);
+            const p = await res.json();
+            
+            document.getElementById('edit-id').value = p.id_produs;
+            document.getElementById('p-name').value = p.nume_produs || '';
+            document.getElementById('p-type').value = p.tip_bautura || '';
+            document.getElementById('p-brand').value = p.brand || '';
+            document.getElementById('p-vol').value = p.volum_ml || '';
+            document.getElementById('p-abv').value = p.procent_alcool || '';
+            document.getElementById('p-price').value = p.pret || '';
+            document.getElementById('p-stock').value = p.stoc || 0;
+            document.getElementById('p-img').value = p.imagine_url || '';
+            document.getElementById('p-desc').value = p.descriere || '';
+            
+            document.getElementById('modal-title').textContent = 'Editează: ' + p.nume_produs;
+            modal.style.display = 'flex';
+        } catch (e) { console.error(e); }
+    }
+
+    // Close modals on background click
+    window.onclick = (e) => { 
+        if (e.target == modal) modal.style.display = 'none'; 
+        if (e.target == userModal) userModal.style.display = 'none';
+        if (e.target == document.getElementById('order-modal')) document.getElementById('order-modal').style.display = 'none';
+    }
+  </script>
+</Layout>
+
+<style>
+  .admin-dashboard { padding: 4rem 1.5rem; min-height: 100vh; background: transparent; }
+  .container { max-width: 1300px; margin: 0 auto; }
+  
+  .admin-header { margin-bottom: 3rem; text-align: center; }
+  .admin-header h1 { color: var(--color-primary); font-size: 2.5rem; margin-bottom: 0.5rem; font-weight: 800; }
+  .admin-header p { color: var(--color-text-muted); font-size: 1.1rem; }
+  
+  .admin-tabs { display: flex; justify-content: center; gap: 2rem; margin-bottom: 2.5rem; border-bottom: 2px solid var(--color-border); }
+  .tab-btn { padding: 1rem 2rem; background: none; border: none; font-weight: 700; cursor: pointer; color: var(--color-text-muted); font-size: 1.1rem; transition: 0.3s; position: relative; }
+  .tab-btn.active { color: var(--color-primary); }
+  .tab-btn.active::after { content: ''; position: absolute; bottom: -2px; left: 0; width: 100%; height: 3px; background: var(--color-primary); }
+  
+  .tab-pane { display: none; animation: fadeIn 0.4s ease; }
+  .tab-pane.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .action-bar { margin-bottom: 1.5rem; display: flex; justify-content: flex-end; }
+  .btn--primary { background: var(--color-primary); color: var(--color-on-primary); padding: 0.8rem 1.5rem; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; transition: 0.2s; }
+  .btn--primary:hover { filter: brightness(1.2); transform: scale(1.05); }
+
+  .table-responsive { background: var(--color-surface); border-radius: 15px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 1px solid var(--color-border); }
+  .admin-table { width: 100%; border-collapse: collapse; }
+  .admin-table th { padding: 1.2rem; background: color-mix(in oklab, var(--color-surface) 95%, black); color: var(--color-text); font-weight: 700; text-transform: uppercase; font-size: 0.85rem; }
+  .admin-table td { padding: 1.2rem; border-top: 1px solid var(--color-border); font-size: 0.95rem; color: var(--color-text); }
+  .admin-table tr:hover { background: color-mix(in oklab, var(--color-surface) 98%, white); }
+  
+  :root[data-theme="dark"] .admin-table tr:hover { background: color-mix(in oklab, var(--color-surface) 95%, white); }
+
+  .action-icon { background: transparent; border: 1px solid var(--color-border); border-radius: 8px; width: 35px; height: 35px; cursor: pointer; transition: 0.2s; font-size: 1rem; margin-right: 5px; color: var(--color-text); }
+  .action-icon:hover { border-color: var(--color-primary); transform: translateY(-2px); color: var(--color-primary); }
+
+  .role-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; }
+  .role-badge.admin { background: color-mix(in oklab, var(--color-primary) 15%, transparent); color: var(--color-primary); }
+  .role-badge.client { background: var(--color-border); color: var(--color-text-muted); }
+
+  /* Modal */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 10000; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+  .modal-content { 
+    background: var(--color-surface); 
+    color: var(--color-text); 
+    width: 95%; 
+    max-width: 800px; 
+    padding: 3.5rem; 
+    border-radius: 30px; 
+    box-shadow: 0 25px 70px rgba(0,0,0,0.5); 
+    max-height: 95vh; 
+    overflow-y: auto; 
+    border: 1px solid var(--color-border);
+    position: relative;
+  }
+
+  .close-modal {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    background: none;
+    border: none;
+    font-size: 2.5rem;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    line-height: 1;
+    transition: 0.2s;
+  }
+  .close-modal:hover { color: var(--color-primary); transform: rotate(90deg); }
+  
+  .modal-content h2 {
+    margin-bottom: 2.5rem;
+    font-size: 2rem;
+    color: var(--color-primary);
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 1rem;
+  }
+
+  .form-group { margin-bottom: 2rem; }
+  .form-group label { 
+    display: block; 
+    margin-bottom: 0.8rem; 
+    font-weight: 700; 
+    color: var(--color-text); 
+    font-size: 0.95rem;
+    letter-spacing: 0.5px;
+  }
+  .form-group input, .form-group textarea { 
+    width: 100%; 
+    padding: 1.1rem; 
+    border: 2px solid var(--color-border); 
+    border-radius: 14px; 
+    font-family: inherit; 
+    transition: all 0.3s ease; 
+    background: color-mix(in oklab, var(--color-bg) 95%, white 5%); 
+    color: var(--color-text); 
+    font-size: 1rem;
+  }
+  .form-group input:focus { 
+    border-color: var(--color-primary); 
+    outline: none; 
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 20%, transparent);
+    background: var(--color-bg);
+  }
+  
+  .form-row { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 2.5rem; 
+  }
+  
+  .form-actions { 
+    display: flex; 
+    justify-content: flex-end; 
+    gap: 1.5rem; 
+    margin-top: 3.5rem; 
+    padding-top: 2rem;
+    border-top: 1px solid var(--color-border);
+  }
+  
+  .btn-save { 
+    background: var(--color-primary); 
+    color: var(--color-on-primary); 
+    border: none; 
+    padding: 1.2rem 3rem; 
+    border-radius: 14px; 
+    font-weight: 700; 
+    cursor: pointer; 
+    transition: 0.3s;
+    font-size: 1.1rem;
+  }
+  .btn-save:hover { filter: brightness(1.2); transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+  
+  .btn-cancel { 
+    background: transparent; 
+    color: var(--color-text-muted); 
+    border: 1px solid var(--color-border); 
+    padding: 1.2rem 3rem; 
+    border-radius: 14px; 
+    font-weight: 700; 
+    cursor: pointer; 
+    transition: 0.2s;
+    font-size: 1.1rem;
+  }
+  .btn-cancel:hover { background: var(--color-border); color: var(--color-text); }
+
+  /* Orders Styles */
+  .status-select { padding: 0.5rem; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font-family: inherit; font-weight: 600; cursor: pointer; }
+  .status-select:focus { border-color: var(--color-primary); outline: none; }
+  
+  .btn--small { padding: 0.4rem 0.8rem; font-size: 0.85rem; background: var(--color-border); border: none; border-radius: 4px; color: var(--color-text); cursor: pointer; transition: 0.2s; }
+  .btn--small:hover { background: var(--color-primary); color: white; }
+
+  .order-info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 2rem; }
+  .order-info-grid strong { color: var(--color-primary); }
+</style>

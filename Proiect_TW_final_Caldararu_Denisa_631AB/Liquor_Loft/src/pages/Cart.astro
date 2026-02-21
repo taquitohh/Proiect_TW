@@ -1,0 +1,401 @@
+---
+import Layout from '../layouts/Layout.astro';
+import products from '../data/products';
+---
+
+<Layout>
+  <link rel="stylesheet" href="/css/checkout.css">
+  <section class="cart-page" aria-labelledby="cart-title">
+    <div class="cart__container">
+      <header class="cart__header">
+        <h1 id="cart-title" class="cart__title">Checkout</h1>
+        <p class="cart__tagline">Review your items before checkout</p>
+      </header>
+
+      <div class="cart__content">
+        <div id="cart-items-wrapper">
+          <div id="checkout-items" class="grid">
+            <!-- Products from cart will be rendered here via JavaScript -->
+          </div>
+
+          <div id="cart-empty" class="cart-empty" style="display: none;">
+            <p>Your cart is empty</p>
+            <a href="/Store" class="btn btn--primary">Continue Shopping</a>
+          </div>
+        </div>
+
+        <aside id="cart-summary" class="cart-summary">
+          <h2>Order Summary</h2>
+          <div class="summary-row">
+            <span>Subtotal:</span>
+            <span id="subtotal">0.00 RON</span>
+          </div>
+          <div class="summary-row">
+            <span>Shipping:</span>
+            <span>Free</span>
+          </div>
+          <div class="summary-row summary-total">
+            <span>Total:</span>
+            <span id="checkout-total">0.00 RON</span>
+          </div>
+          <button id="checkout-btn" class="btn btn--primary btn--large">Proceed to Checkout</button>
+          <a href="/Store" class="btn btn--ghost">Continue Shopping</a>
+        </aside>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  /* ========== Shell ========== */
+  .cart-page {
+    padding: 3rem 1.25rem;
+  }
+
+  .cart__container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .cart__header {
+    margin-bottom: 1.25rem;
+  }
+
+  .cart__title {
+    margin: 0 0 0.35rem;
+    font-size: 1.6rem;
+    color: var(--color-primary);
+  }
+
+  .cart__tagline {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  /* ========== Layout ========== */
+  .cart__content {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 2rem;
+    position: relative;
+    min-height: 60vh;
+  }
+
+  #cart-items-wrapper {
+    position: relative;
+  }
+
+  /* ========== Grid ========== */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+  }
+
+  /* ========== Empty Cart ========== */
+  .cart-empty {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--color-text-muted);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    max-width: 600px;
+  }
+
+  .cart-empty p {
+    margin: 0 0 2rem;
+    font-size: 1.2rem;
+  }
+
+  /* ========== Summary Sidebar ========== */
+  .cart-summary {
+    padding: 2rem;
+    background: color-mix(in oklab, var(--color-surface) 96%, black);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    height: fit-content;
+    position: sticky;
+    top: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .cart-summary h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--color-primary);
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.95rem;
+    margin: 0;
+  }
+
+  .summary-row:last-child {
+    border-bottom: none;
+  }
+
+  .summary-total {
+    margin-top: 0;
+    padding-top: 0.75rem;
+    border-top: 2px solid var(--color-primary);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--color-primary);
+  }
+
+  .btn {
+    display: block;
+    padding: 1.2rem 1.5rem;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text);
+    transition: all 0.2s ease;
+    text-align: center;
+    font-size: 1.1rem;
+    margin: 0 auto;
+  }
+
+  .btn--primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: transparent;
+    display: block;
+    text-align: center;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .btn--primary:hover {
+    background: color-mix(in srgb, var(--color-primary) 85%, white 15%);
+  }
+
+  .btn--large {
+    padding: 1.2rem 1.5rem;
+    font-size: 1.1rem;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .btn--ghost {
+    background: transparent;
+    display: block;
+    text-align: center;
+    padding: 1.2rem 1.5rem;
+    font-size: 1.1rem;
+  }
+
+  .btn--ghost:hover {
+    background: color-mix(in oklab, var(--color-surface) 85%, black);
+  }
+
+  /* ========== Responsive ========== */
+  @media (max-width: 900px) {
+    .cart__content {
+      grid-template-columns: 1fr;
+    }
+
+    .grid {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+
+    .cart-summary {
+      position: static;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .cart__title {
+      font-size: 1.4rem;
+    }
+
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script type="module">
+  import { getCart, getTotal, formatCartPrice, updateItemQty, removeItem, clearCart } from '/src/scripts/cart.js';
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderCartItems() {
+    console.log('Rendering checkout items...');
+    try {
+      const grid = document.getElementById('checkout-items');
+      const emptyState = document.getElementById('cart-empty');
+      const summary = document.getElementById('cart-summary');
+      const subtotalEl = document.getElementById('subtotal');
+      const totalEl = document.getElementById('checkout-total');
+      
+      if (!grid) {
+        console.error('Grid element #checkout-items not found');
+        return;
+      }
+
+      const cart = getCart();
+      console.log('Current cart:', cart);
+      
+      // Clear grid
+      grid.innerHTML = '';
+
+      if (!cart || cart.length === 0) {
+        grid.style.display = 'none';
+        if (emptyState) emptyState.style.display = 'block';
+        if (subtotalEl) subtotalEl.textContent = formatCartPrice(0);
+        if (totalEl) totalEl.textContent = formatCartPrice(0);
+        return;
+      }
+
+      // Show grid
+      grid.style.display = 'grid';
+      if (emptyState) emptyState.style.display = 'none';
+      if (summary) summary.style.display = 'block';
+
+      // Render each cart item
+      cart.forEach((item) => {
+        const itemTotal = (Number(item.priceValue) || 0) * (Number(item.qty) || 1);
+
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'cart-item';
+        itemDiv.setAttribute('data-item-id', String(item.id));
+
+        const hasImage = !!(item.image && String(item.image).trim().length);
+        const imgHtml = hasImage
+          ? `<img src="${escapeHtml(String(item.image))}" alt="${escapeHtml(item.name || 'Product')}" />`
+          : `<svg viewBox="0 0 24 24" style="width:100%;height:100%;color:#e0b85c;"><path fill="currentColor" d="M10 2h4v2h1a1 1 0 0 1 1 1v3a2 2 0 0 1-.59 1.41L14 11v9a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2v-9l-1.41-1.59A2 2 0 0 1 8 8V5a1 1 0 0 1 1-1h1V2Z"/></svg>`;
+
+        itemDiv.innerHTML = `
+          <div class="cart-item__image">${imgHtml}</div>
+          <div class="cart-item__content">
+            <div class="cart-item__header">
+              <h4 class="cart-item__name">${escapeHtml(item.name)}</h4>
+            </div>
+            <div class="cart-item__price-info">
+              <span class="cart-item__price">${formatCartPrice(item.priceValue || 0)}</span>
+              <span class="cart-item__qty-display">x ${item.qty || 1}</span>
+            </div>
+            <div class="cart-item__qty-controls">
+              <button type="button" class="cart-item__qty-btn qty-dec" data-item-id="${item.id}">−</button>
+              <span class="cart-item__qty-value">${item.qty || 1}</span>
+              <button type="button" class="cart-item__qty-btn qty-inc" data-item-id="${item.id}">+</button>
+            </div>
+          </div>
+          <div class="cart-item__total">${formatCartPrice(itemTotal)}</div>
+          <button type="button" class="cart-item__remove" data-item-id="${item.id}">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        `;
+
+        grid.appendChild(itemDiv);
+      });
+
+      // Update summary
+      const total = getTotal();
+      if (subtotalEl) subtotalEl.textContent = formatCartPrice(total);
+      if (totalEl) totalEl.textContent = formatCartPrice(total);
+
+    } catch (err) {
+      console.error('Checkout render error:', err);
+    }
+  }
+
+  // Handle qty buttons and remove buttons
+  document.getElementById('checkout-items')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+
+    const itemId = btn.getAttribute('data-item-id');
+    if (!itemId) return;
+
+    if (btn.classList.contains('qty-dec')) {
+      const cart = getCart();
+      const item = cart.find(i => String(i.id) === String(itemId));
+      if (item && item.qty > 1) {
+        updateItemQty(itemId, item.qty - 1);
+      }
+    } else if (btn.classList.contains('qty-inc')) {
+      const cart = getCart();
+      const item = cart.find(i => String(i.id) === String(itemId));
+      if (item) {
+        updateItemQty(itemId, (item.qty || 1) + 1);
+      }
+    } else if (btn.classList.contains('cart-item__remove')) {
+      removeItem(itemId);
+    }
+  });
+
+  // Handle checkout
+  document.getElementById('checkout-btn')?.addEventListener('click', async () => {
+    const userStr = sessionStorage.getItem('user');
+    if (!userStr) {
+      alert('Vă rugăm să vă autentificați pentru a plasa o comandă.');
+      window.location.href = '/Log';
+      return;
+    }
+
+    const cart = getCart();
+    if (cart.length === 0) {
+      alert('Coșul este gol.');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userStr);
+      const items = cart.map(item => ({
+        productId: Number(item.id),
+        quantity: Number(item.qty)
+      }));
+
+      const res = await fetch('http://localhost:3001/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          items: items
+        })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Eroare la procesarea comenzii');
+      }
+
+      alert('Comandă plasată cu succes! Număr comandă: ' + data.orderId);
+      clearCart();
+      window.location.href = '/Home';
+    } catch (err) {
+      console.error('Checkout error:', err);
+      alert('Nu s-a putut plasa comanda: ' + err.message);
+    }
+  });
+
+  // Initial render
+  renderCartItems();
+
+  // Listen for cart updates
+  window.addEventListener('cart-updated', renderCartItems);
+</script>

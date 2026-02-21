@@ -1,0 +1,1211 @@
+---
+import bg from '../assets/background.svg';
+import NavBar from '../components/NavBar.astro';
+import Footer from '../components/Footer.astro';
+import ScrollToTop from '../components/ScrollToTop.astro';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<title>Liquor Loft</title>
+
+		<!-- Global font: Poppins (stylish, modern, readable) -->
+		<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+		
+		<!-- Cart Overlay Styles -->
+		<link rel="stylesheet" href="/css/cart-overlay.css">
+		
+		<!-- Initial Reset Script: Clears all local and session data on first session load -->
+		<script is:inline>
+			(function() {
+				if (!sessionStorage.getItem('ll_session_initialized')) {
+					// Define keys to clear
+					const keysToClear = [
+						'll_cart_v1', 
+						'liquor_loft_favorites', 
+						'age-verified', 
+						'll_theme', 
+						'll_lang'
+					];
+					
+					// Clear specific application keys from localStorage
+					keysToClear.forEach(key => localStorage.removeItem(key));
+					
+					// Clear session storage (user login etc)
+					sessionStorage.clear();
+					
+					// Mark as initialized for this session
+					sessionStorage.setItem('ll_session_initialized', 'true');
+					
+					console.log('Application state reset for new session.');
+				}
+			})();
+		</script>
+
+		<!-- Age Gate Flicker Prevention -->
+		<script is:inline>
+			(function() {
+				if (sessionStorage.getItem('age-verified') === 'true') {
+					document.write('<style>#age-gate { display: none !important; }</style>');
+				}
+			})();
+		</script>
+
+		<!-- Inline script to load theme BEFORE page renders (prevents flash) -->
+		<script is:inline>
+			(function() {
+				const savedTheme = localStorage.getItem('ll_theme') || 'dark';
+				if (savedTheme === 'light') {
+					document.documentElement.setAttribute('data-theme', 'light');
+				}
+			})();
+		</script>
+		
+		<!-- Inline styles for loading screen (must be in head to prevent flash) -->
+		<style>
+			.loading-screen {
+				position: fixed;
+				inset: 0;
+				z-index: 9999;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				background: var(--color-bg, #0E0A0A);
+				transition: opacity 0.5s ease, visibility 0.5s ease;
+			}
+			
+			.loading-screen.hidden {
+				opacity: 0;
+				visibility: hidden;
+			}
+			
+			.loading-logo {
+				position: relative;
+				width: 120px;
+				height: 120px;
+			}
+			
+			.loading-logo svg {
+				width: 100%;
+				height: 100%;
+				animation: spin 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+			}
+			
+			.loading-circle-outer {
+				color: #F5EFE6;
+			}
+			
+			.loading-circle-arc {
+				color: #D4A5A5;
+			}
+			
+			.loading-circle-inner {
+				color: #7A1E2E;
+			}
+			
+			@keyframes spin {
+				0% { transform: rotate(0deg); }
+				100% { transform: rotate(360deg); }
+			}
+			
+			.loading-text {
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				transform: translate(-50%, -50%);
+				font-size: 2rem;
+				font-weight: 700;
+				color: var(--color-primary, #7A1E2E);
+				font-family: 'Poppins', sans-serif;
+			}
+		</style>
+
+	</head>
+	<body>
+		<!-- Loading Screen -->
+		<div class="loading-screen" id="loading-screen">
+			<div class="loading-logo">
+				<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+					<!-- Outer ring -->
+					<circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" 
+							stroke-width="2" opacity="0.2" class="loading-circle-outer"/>
+					
+					<!-- Spinning arc -->
+					<circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" 
+							stroke-width="3" stroke-dasharray="70 212" stroke-linecap="round"
+							class="loading-circle-arc"/>
+					
+					<!-- Inner circle -->
+					<circle cx="50" cy="50" r="35" fill="none" stroke="currentColor" 
+							stroke-width="2" opacity="0.3" class="loading-circle-inner"/>
+				</svg>
+				<div class="loading-text">LL</div>
+			</div>
+		</div>
+		
+		<!-- Global background image -->
+		<img id="background" src={bg.src} alt="" fetchpriority="high" />
+		
+		<!-- Age Gate Overlay -->
+		<div id="age-gate" class="age-gate">
+			<div class="age-gate__content">
+				<div class="age-gate__logo">LL</div>
+				<h2 class="age-gate__title">Age Verification</h2>
+				<p class="age-gate__text">You must be at least 18 years old to enter this site.</p>
+				<p class="age-gate__question">Are you over 18?</p>
+				<div class="age-gate__buttons">
+					<button id="age-gate-yes" class="age-gate__btn age-gate__btn--yes">Yes, I am</button>
+					<button id="age-gate-no" class="age-gate__btn age-gate__btn--no">No</button>
+				</div>
+			</div>
+		</div>
+
+		<NavBar />
+		<main id="page-content">
+			<slot />
+		</main>
+
+		<!-- Cart overlay: right-side panel + themed backdrop -->
+		<div class="cart-backdrop" id="cart-backdrop"></div>
+		<aside class="cart-overlay" id="cart-overlay" aria-hidden="true" role="dialog" aria-label="Shopping Cart" aria-modal="true">
+			<header class="cart-header">
+				<h2 class="cart-header__title">Cart</h2>
+				<button id="cart-close" class="cart-header__close" aria-label="Close cart">✕</button>
+			</header>
+			<section id="cart-items" class="cart-items"></section>
+			<footer class="cart-footer">
+				<div class="cart-total">
+					<span>Total:</span>
+					<span id="cart-total">0,00 RON</span>
+				</div>
+				<a href="/Cart" class="cart-checkout-btn">Go to Checkout</a>
+			</footer>
+		</aside>
+		<Footer />
+		
+		<!-- Theme Toggle Button -->
+		<button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
+			<svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+				<circle cx="12" cy="12" r="5"/>
+				<line x1="12" y1="1" x2="12" y2="3"/>
+				<line x1="12" y1="21" x2="12" y2="23"/>
+				<line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+				<line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+				<line x1="1" y1="12" x2="3" y2="12"/>
+				<line x1="21" y1="12" x2="23" y2="12"/>
+				<line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+				<line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+			</svg>
+			<svg class="moon-icon" viewBox="0 0 24 24" fill="currentColor">
+				<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+			</svg>
+		</button>
+		
+		<!-- Language Toggle Button -->
+		<button id="lang-toggle" class="lang-toggle" aria-label="Toggle language">
+			<span class="lang-text" data-lang="ro">RO</span>
+			<span class="lang-text" data-lang="en">EN</span>
+		</button>
+		<ScrollToTop />
+	</body>
+</html>
+
+<style>
+	/* 1) Design tokens */
+	:root {
+		/* Typography */
+		--font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif;
+
+		/* Theme: Burgundy & Gold (Dark Mode) */
+		--color-bg: #0E0A0A;
+		--color-surface: #1A1214;
+		--color-text: #F5EFE6;
+		--color-text-muted: #BFAEAB;
+		--color-primary: #7A1E2E;
+		--color-accent: #E0B85C;
+		--color-border: #2A1A1E;
+		--color-on-primary: #FFF3EA;
+
+		/* Effects */
+		--shadow-1: 0 2px 4px rgba(0, 0, 0, 0.3);
+	}
+	
+	/* Light Mode Theme */
+	:root[data-theme="light"] {
+		--color-bg: #F5EFE6;
+		--color-surface: #FFF8F0;
+		--color-text: #1A1214;
+		--color-text-muted: #6B5B58;
+		--color-primary: #9A2E3E;
+		--color-accent: #C49A3C;
+		--color-border: #E8D8D0;
+		--color-on-primary: #FFF3EA;
+		--shadow-1: 0 2px 4px rgba(0, 0, 0, 0.1);
+	}
+
+	/* 2) Base reset */
+	html, body {
+		margin: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	/* 3) Base typography */
+	html {
+		font-family: var(--font-sans);
+		color-scheme: dark; /* native controls prefer dark palette */
+		font-size: 14px; /* Reduce base font size from default 16px */
+	}
+
+	/* 4) Page background and text color */
+	body {
+		background-color: var(--color-bg);
+		color: var(--color-text);
+		/* Sticky footer layout */
+		min-height: 100vh;
+		display: flex;
+		flex-direction: column;
+		transition: background-color 0.3s ease, color 0.3s ease;
+	}
+
+		/* Main wrapper grows to push footer to the bottom when content is short */
+		#page-content {
+			flex: 1 0 auto;
+		}
+
+	/* Global background image */
+	#background {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		z-index: -1;
+		filter: blur(100px);
+		object-fit: cover;
+		pointer-events: none;
+		user-select: none;
+		transition: opacity 0.3s ease;
+	}
+	
+	/* Lighten background in light mode */
+	:root[data-theme="light"] #background {
+		opacity: 0.3;
+	}
+
+	/* ========== Age Gate ========== */
+	.age-gate {
+		position: fixed;
+		inset: 0;
+		z-index: 10001; /* Higher than loading screen */
+		background: var(--color-bg);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 2rem;
+		transition: opacity 0.4s ease, visibility 0.4s ease;
+	}
+
+	.age-gate.hidden {
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.age-gate__content {
+		max-width: 450px;
+		width: 100%;
+		background: var(--color-surface);
+		padding: 3rem 2rem;
+		border-radius: 24px;
+		border: 1px solid var(--color-border);
+		text-align: center;
+		box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+	}
+
+	.age-gate__logo {
+		font-size: 3.5rem;
+		font-weight: 800;
+		color: var(--color-primary);
+		margin-bottom: 1rem;
+		letter-spacing: -2px;
+	}
+
+	.age-gate__title {
+		font-size: 1.8rem;
+		font-weight: 700;
+		margin-bottom: 0.5rem;
+		color: var(--color-text);
+	}
+
+	.age-gate__text {
+		color: var(--color-text-muted);
+		font-size: 1rem;
+		margin-bottom: 1.5rem;
+	}
+
+	.age-gate__question {
+		font-weight: 600;
+		font-size: 1.1rem;
+		margin-bottom: 2rem;
+	}
+
+	.age-gate__buttons {
+		display: flex;
+		gap: 1rem;
+	}
+
+	.age-gate__btn {
+		flex: 1;
+		padding: 1.2rem;
+		border-radius: 12px;
+		font-size: 1rem;
+		font-weight: 700;
+		cursor: pointer;
+		transition: all 0.2s ease;
+		border: none;
+	}
+
+	.age-gate__btn--yes {
+		background: var(--color-primary);
+		color: var(--color-on-primary);
+	}
+
+	.age-gate__btn--yes:hover {
+		filter: brightness(1.2);
+		transform: translateY(-2px);
+	}
+
+	.age-gate__btn--no {
+		background: transparent;
+		border: 1px solid var(--color-border);
+		color: var(--color-text-muted);
+	}
+
+	.age-gate__btn--no:hover {
+		background: color-mix(in oklab, var(--color-surface) 90%, white);
+		color: var(--color-text);
+	}
+
+	@media (max-width: 480px) {
+		.age-gate__content {
+			padding: 2rem 1.5rem;
+		}
+		.age-gate__buttons {
+			flex-direction: column;
+		}
+	}
+
+	/* 5) Rendering quality */
+		* {
+			-webkit-font-smoothing: antialiased;
+			-moz-osx-font-smoothing: grayscale;
+		}
+	
+	/* Theme Toggle Button */
+	.theme-toggle {
+		position: fixed;
+		bottom: 2rem;
+		right: 2rem;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: 50%;
+		background: var(--color-primary);
+		border: 2px solid var(--color-primary);
+		color: var(--color-on-primary);
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 1000;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+		transition: all 0.3s ease;
+		outline: none;
+	}
+	
+	.theme-toggle:hover {
+		transform: scale(1.1) rotate(15deg);
+		box-shadow: 0 6px 20px rgba(122, 30, 46, 0.5);
+		border-color: #5A1622;
+	}
+	
+	.theme-toggle:focus {
+		outline: none;
+		border-color: #5A1622;
+	}
+	
+	.theme-toggle svg {
+		width: 1.5rem;
+		height: 1.5rem;
+		transition: all 0.3s ease;
+	}
+	
+	/* Show sun in dark mode, moon in light mode */
+	:root .theme-toggle .sun-icon {
+		display: none;
+	}
+	
+	:root .theme-toggle .moon-icon {
+		display: block;
+	}
+	
+	:root[data-theme="light"] .theme-toggle .sun-icon {
+		display: block;
+	}
+	
+	:root[data-theme="light"] .theme-toggle .moon-icon {
+		display: none;
+	}
+	
+	/* Language Toggle Button */
+	.lang-toggle {
+		position: fixed;
+		bottom: 6.5rem;
+		right: 2rem;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: 50%;
+		background: var(--color-primary);
+		border: 2px solid var(--color-primary);
+		color: var(--color-on-primary);
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 1000;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+		transition: all 0.3s ease;
+		outline: none;
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+	
+	.lang-toggle:hover {
+		transform: scale(1.1);
+		box-shadow: 0 6px 20px rgba(122, 30, 46, 0.5);
+		border-color: #5A1622;
+	}
+	
+	.lang-toggle:focus {
+		outline: none;
+		border-color: #5A1622;
+	}
+	
+	.lang-text {
+		position: absolute;
+		transition: opacity 0.3s ease, transform 0.3s ease;
+	}
+	
+	.lang-text[data-lang="ro"] {
+		opacity: 1;
+		transform: scale(1);
+	}
+	
+	.lang-text[data-lang="en"] {
+		opacity: 0;
+		transform: scale(0.8);
+	}
+	
+	:root[data-lang="en"] .lang-text[data-lang="ro"] {
+		opacity: 0;
+		transform: scale(0.8);
+	}
+	
+	:root[data-lang="en"] .lang-text[data-lang="en"] {
+		opacity: 1;
+		transform: scale(1);
+	}
+	
+	.theme-toggle svg {
+		width: 1.5rem;
+		height: 1.5rem;
+		transition: all 0.3s ease;
+	}
+	
+	/* Show sun in dark mode, moon in light mode */
+	:root .theme-toggle .sun-icon {
+		display: none;
+	}
+	
+	:root .theme-toggle .moon-icon {
+		display: block;
+	}
+	
+	:root[data-theme="light"] .theme-toggle .sun-icon {
+		display: block;
+	}
+	
+	:root[data-theme="light"] .theme-toggle .moon-icon {
+		display: none;
+	}
+
+	/* ================================
+	   6) Cart Overlay Styles - MOVED TO /css/cart-overlay.css
+	   ================================ */
+	/* All cart overlay styles are now in the external CSS file */
+	}
+
+	.cart-item__price-info {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		grid-column: 2;
+	}
+
+	.cart-item__price {
+		color: #7a1e2e;
+		font-size: 0.9rem;
+		font-weight: 700;
+	}
+
+	.cart-item__qty-controls {
+		display: flex;
+		gap: 6px;
+		align-items: center;
+		width: fit-content;
+		grid-column: 2;
+	}
+
+	.cart-item__qty-btn {
+		background: #5a5a5a;
+		border: none;
+		color: #fff;
+		font-size: 1rem;
+		cursor: pointer;
+		padding: 0;
+		width: 32px;
+		height: 32px;
+		display: grid;
+		place-items: center;
+		transition: background 0.2s;
+		border-radius: 4px;
+		font-weight: 600;
+	}
+
+	.cart-item__qty-btn:hover {
+		background: #7a1e2e;
+	}
+
+	.cart-item__qty-value {
+		color: #1a1214;
+		font-weight: 600;
+		min-width: 30px;
+		text-align: center;
+		font-size: 0.9rem;
+	}
+
+	.cart-item__total {
+		color: #7a1e2e;
+		font-weight: 700;
+		font-size: 1rem;
+		grid-column: 2;
+	}
+
+	.cart-item__remove {
+		background: #5a5a5a;
+		border: none;
+		color: #fff;
+		cursor: pointer;
+		padding: 0;
+		display: grid;
+		place-items: center;
+		transition: background 0.2s;
+		width: 36px;
+		height: 36px;
+		border-radius: 4px;
+		grid-column: 2;
+		justify-self: start;
+	}
+
+	.cart-item__remove:hover {
+		background: #7a1e2e;
+	}
+
+	.cart-item__remove svg {
+		width: 18px;
+		height: 18px;
+	}
+</style>
+
+{import.meta.env.DEV && (
+	<style>
+		/* Hide Astro Dev Toolbar in development as a fallback */
+		astro-dev-toolbar,
+		#astro-dev-toolbar,
+		.astro-dev-toolbar {
+			display: none !important;
+		}
+	</style>
+)}
+
+<script type="module">
+	// Cart overlay behavior: render cart, open/close, and listen for updates
+	import('/src/scripts/cart.js').then((cart) => {
+		const overlay = document.getElementById('cart-overlay');
+		const backdrop = document.getElementById('cart-backdrop');
+		const closeBtn = document.getElementById('cart-close');
+		const itemsEl = document.getElementById('cart-items');
+		const totalEl = document.getElementById('cart-total');
+		const checkoutBtn = document.querySelector('.cart-checkout-btn');
+		const fallbackFormatter = new Intl.NumberFormat('ro-RO', {
+			style: 'currency',
+			currency: 'RON',
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		});
+
+		const escapeHtml = (value) => String(value ?? '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+
+		const parsePriceValue = (value) => {
+			if (typeof cart.parseCartPrice === 'function') {
+				try {
+					return cart.parseCartPrice(value);
+				} catch (err) {
+					console.warn('cart.parseCartPrice failed in layout', err);
+				}
+			}
+			if (value == null) return 0;
+			const normalized = String(value)
+				.replace(/\u00A0/g, '')
+				.replace(/RON|lei|LEI|ron/gi, '')
+				.replace(/\s+/g, '')
+				.replace(/\./g, '')
+				.replace(/,/g, '.')
+				.replace(/[^0-9.\-]/g, '');
+			const num = Number(normalized);
+			return Number.isFinite(num) ? num : 0;
+		};
+
+		const formatPriceValue = (value) => {
+			if (typeof cart.formatCartPrice === 'function') {
+				try {
+					return cart.formatCartPrice(value);
+				} catch (err) {
+					console.warn('cart.formatCartPrice failed in layout', err);
+				}
+			}
+			const numeric = Number(value);
+			return fallbackFormatter.format(Number.isFinite(numeric) ? numeric : 0);
+		};
+
+		function render() {
+			const items = cart.getCart();
+			itemsEl.innerHTML = '';
+			if (!items || items.length === 0) {
+				itemsEl.innerHTML = '<p class="cart-empty">Your cart is empty</p>';
+				totalEl.textContent = formatPriceValue(0);
+				return;
+			}
+
+			let total = 0;
+			for (const it of items) {
+				const row = document.createElement('div');
+				row.className = 'cart-item';
+				row.setAttribute('data-item-id', String(it.id));
+
+				const basePrice = Number(it.priceValue);
+				const unitPriceValue = Number.isFinite(basePrice) ? basePrice : parsePriceValue(it.price);
+				const qtyValue = Math.max(1, Number(it.qty) || 1);
+				const lineTotalValue = unitPriceValue * qtyValue;
+				const hasImage = !!(it.image && String(it.image).trim().length);
+				
+				const imgHtml = hasImage
+					? `<img src="${escapeHtml(String(it.image))}" alt="${escapeHtml(it.name || 'Product image')}" />`
+					: `<svg viewBox="0 0 24 24" style="width:100%;height:100%;color:#e0b85c;" aria-hidden="true"><path fill="currentColor" d="M10 2h4v2h1a1 1 0 0 1 1 1v3a2 2 0 0 1-.59 1.41L14 11v9a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2v-9l-1.41-1.59A2 2 0 0 1 8 8V5a1 1 0 0 1 1-1h1V2Z"/></svg>`;
+
+				row.innerHTML = `
+					<div class="cart-item__image">${imgHtml}</div>
+					<div class="cart-item__content">
+						<div class="cart-item__header">
+							<h4 class="cart-item__name">${escapeHtml(it.name)}</h4>
+						</div>
+						<div class="cart-item__price-info">
+							<span class="cart-item__price">${formatPriceValue(unitPriceValue)}</span>
+						</div>
+						<div class="cart-item__qty-controls">
+							<button type="button" class="cart-item__qty-btn qty-dec" data-item-id="${it.id}" aria-label="Decrease qty">−</button>
+							<span class="cart-item__qty-value">${qtyValue}</span>
+							<button type="button" class="cart-item__qty-btn qty-inc" data-item-id="${it.id}" aria-label="Increase qty">+</button>
+						</div>
+					</div>
+					<div class="cart-item__total">${formatPriceValue(lineTotalValue)}</div>
+					<button type="button" class="cart-item__remove" aria-label="Remove ${escapeHtml(it.name)}" data-item-id="${it.id}">
+						<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+					</button>
+				`;
+
+				itemsEl.appendChild(row);
+				total += lineTotalValue;
+			}
+
+			totalEl.textContent = formatPriceValue(total);
+		}
+
+		function open() {
+			overlay.setAttribute('aria-hidden', 'false');
+			backdrop.classList.add('active');
+			document.body.style.overflow = 'hidden';
+			render();
+		}
+		function close() {
+			overlay.setAttribute('aria-hidden', 'true');
+			backdrop.classList.remove('active');
+			document.body.style.overflow = '';
+		}
+
+		// Delegate controls inside itemsEl
+		itemsEl.addEventListener('click', (e) => {
+			const btn = e.target.closest && e.target.closest('button');
+			if (!btn) return;
+
+			const itemId = btn.getAttribute('data-item-id');
+			if (!itemId) return;
+
+			// Decrease quantity
+			if (btn.classList.contains('qty-dec')) {
+				const item = cart.getCart().find(i => String(i.id) === itemId);
+				if (item && item.qty > 1) {
+					cart.updateItemQty(itemId, item.qty - 1);
+				}
+			}
+			// Increase quantity
+			else if (btn.classList.contains('qty-inc')) {
+				const item = cart.getCart().find(i => String(i.id) === itemId);
+				if (item) {
+					cart.updateItemQty(itemId, (item.qty || 1) + 1);
+				}
+			}
+			// Remove button
+			else if (btn.classList.contains('cart-item__remove')) {
+				cart.removeItem(itemId);
+			}
+		});
+
+		// Listen to cart updates and re-render
+		window.addEventListener('cart-updated', () => render());
+
+		// Listen for programmatic open requests (e.g. after Add to Cart)
+		window.addEventListener('open-cart', () => open());
+
+		// Open cart when links/buttons with [data-open-cart] are clicked
+		document.addEventListener('click', (e) => {
+			const a = e.target.closest && e.target.closest('[data-open-cart]');
+			if (a) {
+				e.preventDefault();
+				open();
+			}
+		});
+
+		backdrop.addEventListener('click', close);
+		closeBtn.addEventListener('click', close);
+		if (checkoutBtn) {
+			checkoutBtn.addEventListener('click', () => {
+				close();
+				window.location.href = '/Cart';
+			});
+		}
+
+		// initial render
+		render();
+	}).catch((e) => {
+		console.error('cart module failed to load in layout', e);
+	});
+
+	// Cleanup old cart items with broken image URLs
+	(function cleanupOldCart() {
+		try {
+			const cartKey = 'll_cart_v1';
+			const raw = localStorage.getItem(cartKey);
+			if (!raw) return;
+			
+			const cart = JSON.parse(raw);
+			if (!Array.isArray(cart)) return;
+			
+			// Check if any items have old via.placeholder.com URLs
+			const hasOldUrls = cart.some(item => 
+				item.image && String(item.image).includes('via.placeholder.com')
+			);
+			
+			if (hasOldUrls) {
+				console.log('Cleaning up cart with old placeholder URLs...');
+				localStorage.removeItem(cartKey);
+				window.dispatchEvent(new CustomEvent('cart-updated'));
+			}
+		} catch (e) {
+			console.error('Cart cleanup failed:', e);
+		}
+	})();
+	
+	/* Theme Toggle Functionality */
+	(function initThemeToggle() {
+		const themeToggle = document.getElementById('theme-toggle');
+		const root = document.documentElement;
+		
+		// Theme is already loaded from inline script in <head>
+		// Just set up the toggle button listener
+		themeToggle.addEventListener('click', () => {
+			const currentTheme = root.getAttribute('data-theme');
+			const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+			
+			if (newTheme === 'light') {
+				root.setAttribute('data-theme', 'light');
+			} else {
+				root.removeAttribute('data-theme');
+			}
+			
+			localStorage.setItem('ll_theme', newTheme);
+		});
+	})();
+	
+	/* Language Toggle Functionality */
+	(function initLanguageToggle() {
+		const langToggle = document.getElementById('lang-toggle');
+		const root = document.documentElement;
+		
+		// Comprehensive translation dictionary
+		const translations = {
+			ro: {
+				// Navigation
+				'Home': 'Acasă',
+				'Store': 'Magazin',
+				'Info': 'Info',
+				'Favorites': 'Favorite',
+				'Cart': 'Coș',
+				'Log-in': 'Autentificare',
+				
+				// Cart
+				'Total:': 'Total:',
+				'Go to Checkout': 'Spre Checkout',
+				'Remove': 'Șterge',
+				'Close cart': 'Închide coșul',
+				'Shopping Cart': 'Coș de Cumpărături',
+				
+				// Products
+				'New': 'Nou',
+				'Add to Cart': 'Adaugă în Coș',
+				'Add to Favorites': 'Adaugă la Favorite',
+				'Price': 'Preț',
+				'Description': 'Descriere',
+				'Category': 'Categorie',
+				'In Stock': 'În Stoc',
+				'Out of Stock': 'Stoc Epuizat',
+				
+				// Home Page
+				'Discover Premium Spirits': 'Descoperiți Spiriturile Premium',
+				'Explore Our Collection': 'Explorează Colecția Noastră',
+				'Discover premium spirits selected especially for you': 'Descoperă spiriturile premium selectate special pentru tine',
+				'View Store': 'Vezi Magazinul',
+				'To Bartender': 'Catre barman',
+				'Introductory Video': 'Video Introductiv',
+				
+				// Favorites
+				'My Favorites': 'Favoritele Mele',
+				'Your collection of favorite drinks': 'Colecția ta de băuturi favorite',
+				'Your favorites list is empty': 'Lista ta de favorite este goală',
+				'Continue Shopping': 'Continuă Cumpărăturile',
+				
+				// Checkout
+				'Checkout': 'Finalizare Comandă',
+				'Your Cart': 'Coșul Tău',
+				'Subtotal': 'Subtotal',
+				'Shipping': 'Livrare',
+				'Total': 'Total',
+				'Proceed to Payment': 'Continuă la Plată',
+				'Empty Cart': 'Coș Gol',
+				
+				// Common
+				'Learn More': 'Află Mai Multe',
+				'Read More': 'Citește Mai Mult',
+				'Back': 'Înapoi',
+				'Next': 'Înainte',
+				'Search': 'Caută',
+				'Filter': 'Filtrează',
+				'Sort By': 'Sortează După',
+				'All': 'Toate',
+				'Previous': 'Anterior',
+				'Close': 'Închide',
+				
+				// Footer (if needed)
+				'Contact Us': 'Contactează-ne',
+				'About Us': 'Despre Noi',
+				'Privacy Policy': 'Politica de Confidențialitate',
+				'Terms of Service': 'Termeni și Condiții',
+				'Follow Us': 'Urmărește-ne',
+				'Navigation': 'Navigație',
+				'Terms': 'Termeni',
+				'All rights reserved.': 'Toate drepturile rezervate.',
+				'Cookies': 'Cookies',
+				'Contact': 'Contact',
+				
+				// Cocktails page
+				'Ingredients': 'Ingrediente',
+				'Preparation Method': 'Mod de Preparare',
+				'Gin & Tonic': 'Gin & Tonic',
+				'Cocktails': 'Cocktailuri',
+				
+				// Age Gate
+				'Age Verification': 'Verificare Vârstă',
+				'You must be at least 18 years old to enter this site.': 'Trebuie să ai cel puțin 18 ani pentru a accesa acest site.',
+				'Are you over 18?': 'Ai peste 18 ani?',
+				'Yes, I am': 'Da, am',
+				'No': 'Nu'
+			},
+			en: {
+				// Navigation
+				'Acasă': 'Home',
+				'Magazin': 'Store',
+				'Info': 'Info',
+				'Favorite': 'Favorites',
+				'Coș': 'Cart',
+				'Autentificare': 'Log-in',
+				
+				// Cart
+				'Total:': 'Total:',
+				'Spre Checkout': 'Go to Checkout',
+				'Șterge': 'Remove',
+				'Închide coșul': 'Close cart',
+				'Coș de Cumpărături': 'Shopping Cart',
+				
+				// Products
+				'Nou': 'New',
+				'Adaugă în Coș': 'Add to Cart',
+				'Adaugă la Favorite': 'Add to Favorites',
+				'Preț': 'Price',
+				'Descriere': 'Description',
+				'Categorie': 'Category',
+				'În Stoc': 'In Stock',
+				'Stoc Epuizat': 'Out of Stock',
+				
+				// Home Page
+				'Descoperiți Lumea Spiriturilor Premium': 'Discover Premium Spirits',
+				'Explorează Colecția Noastră': 'Explore Our Collection',
+				'Descoperă spiriturile premium selectate special pentru tine': 'Discover premium spirits selected especially for you',
+				'Vezi Magazinul': 'View Store',
+				'Catre barman': 'To Bartender',
+				'Video Introductiv': 'Introductory Video',
+				
+				// Favorites
+				'Favoritele Mele': 'My Favorites',
+				'Colecția ta de băuturi favorite': 'Your collection of favorite drinks',
+				'Lista ta de favorite este goală': 'Your favorites list is empty',
+				'Continuă Cumpărăturile': 'Continue Shopping',
+				
+				// Checkout
+				'Finalizare Comandă': 'Checkout',
+				'Coșul Tău': 'Your Cart',
+				'Subtotal': 'Subtotal',
+				'Livrare': 'Shipping',
+				'Total': 'Total',
+				'Continuă la Plată': 'Proceed to Payment',
+				'Coș Gol': 'Empty Cart',
+				
+				// Common
+				'Află Mai Multe': 'Learn More',
+				'Citește Mai Mult': 'Read More',
+				'Înapoi': 'Back',
+				'Înainte': 'Next',
+				'Caută': 'Search',
+				'Filtrează': 'Filter',
+				'Sortează După': 'Sort By',
+				'Toate': 'All',
+				'Anterior': 'Previous',
+				'Închide': 'Close',
+				
+				// Footer
+				'Contactează-ne': 'Contact Us',
+				'Despre Noi': 'About Us',
+				'Politica de Confidențialitate': 'Privacy Policy',
+				'Termeni și Condiții': 'Terms of Service',
+				'Urmărește-ne': 'Follow Us',
+				'Navigație': 'Navigation',
+				'Termeni': 'Terms',
+				'Toate drepturile rezervate.': 'All rights reserved.',
+				'Confidențialitate': 'Privacy Policy',
+				'Cookies': 'Cookies',
+				'Contact': 'Contact',
+				
+				// Cocktails
+				'Ingrediente': 'Ingredients',
+				'Mod de Preparare': 'Preparation Method',
+				'Gin & Tonic': 'Gin & Tonic',
+				'Cocktailuri': 'Cocktails',
+
+				// Age Gate
+				'Verificare Vârstă': 'Age Verification',
+				'Trebuie să ai cel puțin 18 ani pentru a accesa acest site.': 'You must be at least 18 years old to enter this site.',
+				'Ai peste 18 ani?': 'Are you over 18?',
+				'Da, am': 'Yes, I am',
+				'Nu': 'No'
+			}
+		};
+		
+		// Load saved language
+		const savedLang = localStorage.getItem('ll_lang') || 'ro';
+		if (savedLang === 'en') {
+			root.setAttribute('data-lang', 'en');
+			translatePage('en');
+		}
+		
+		// Toggle language
+		langToggle.addEventListener('click', () => {
+			const currentLang = root.getAttribute('data-lang') || 'ro';
+			const newLang = currentLang === 'en' ? 'ro' : 'en';
+			
+			root.setAttribute('data-lang', newLang);
+			localStorage.setItem('ll_lang', newLang);
+			translatePage(newLang);
+		});
+		
+		function translatePage(lang) {
+			const dict = translations[lang];
+			
+			// Create a TreeWalker to find all text nodes
+			const walker = document.createTreeWalker(
+				document.body,
+				NodeFilter.SHOW_TEXT,
+				{
+					acceptNode: function(node) {
+						// Skip scripts, styles, and empty text
+						if (!node.textContent.trim()) return NodeFilter.FILTER_REJECT;
+						const parent = node.parentElement;
+						if (!parent) return NodeFilter.FILTER_REJECT;
+						if (parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE') {
+							return NodeFilter.FILTER_REJECT;
+						}
+						// Skip the language toggle button itself
+						if (parent.id === 'lang-toggle' || parent.closest('#lang-toggle')) {
+							return NodeFilter.FILTER_REJECT;
+						}
+						return NodeFilter.FILTER_ACCEPT;
+					}
+				}
+			);
+			
+			// Translate all text nodes
+			const nodesToTranslate = [];
+			while (walker.nextNode()) {
+				nodesToTranslate.push(walker.currentNode);
+			}
+			
+			nodesToTranslate.forEach(node => {
+				const text = node.textContent.trim();
+				if (text && dict[text]) {
+					// Preserve whitespace
+					const leadingSpace = node.textContent.match(/^\s*/)[0];
+					const trailingSpace = node.textContent.match(/\s*$/)[0];
+					node.textContent = leadingSpace + dict[text] + trailingSpace;
+				} else {
+					// Try to translate parts of the text
+					let translatedText = node.textContent;
+					Object.keys(dict).forEach(key => {
+						// Use word boundaries to avoid partial matches
+						const regex = new RegExp('\\b' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
+						translatedText = translatedText.replace(regex, dict[key]);
+					});
+					if (translatedText !== node.textContent) {
+						node.textContent = translatedText;
+					}
+				}
+			});
+			
+			// Translate attributes (aria-labels, placeholders, alt text, titles)
+			document.querySelectorAll('[aria-label], [placeholder], [alt], [title]').forEach(el => {
+				if (el.getAttribute('aria-label')) {
+					const ariaText = el.getAttribute('aria-label');
+					if (dict[ariaText]) {
+						el.setAttribute('aria-label', dict[ariaText]);
+					}
+				}
+				if (el.getAttribute('placeholder')) {
+					const placeholderText = el.getAttribute('placeholder');
+					if (dict[placeholderText]) {
+						el.setAttribute('placeholder', dict[placeholderText]);
+					}
+				}
+				if (el.getAttribute('alt')) {
+					const altText = el.getAttribute('alt');
+					if (dict[altText]) {
+						el.setAttribute('alt', dict[altText]);
+					}
+				}
+				if (el.getAttribute('title')) {
+					const titleText = el.getAttribute('title');
+					if (dict[titleText]) {
+						el.setAttribute('title', dict[titleText]);
+					}
+				}
+			});
+			
+			// Dispatch custom event for dynamic content
+			window.dispatchEvent(new CustomEvent('language-changed', { detail: { lang } }));
+		}
+		
+		// Re-translate when cart is updated (for dynamic cart content)
+		window.addEventListener('cart-updated', () => {
+			const currentLang = root.getAttribute('data-lang') || 'ro';
+			if (currentLang === 'en') {
+				setTimeout(() => translatePage('en'), 100);
+			}
+		});
+	})();
+	
+	// Loading Screen - Hide when page is fully loaded
+	(function initLoadingScreen() {
+		const loadingScreen = document.getElementById('loading-screen');
+		
+		// Hide loading screen when everything is loaded
+		window.addEventListener('load', () => {
+			setTimeout(() => {
+				loadingScreen.classList.add('hidden');
+				// Remove from DOM after transition
+				setTimeout(() => {
+					loadingScreen.remove();
+				}, 500);
+			}, 300); // Small delay to ensure smooth transition
+		});
+		
+		// Fallback: hide after 3 seconds even if load event doesn't fire
+		setTimeout(() => {
+			if (loadingScreen && !loadingScreen.classList.contains('hidden')) {
+				loadingScreen.classList.add('hidden');
+				setTimeout(() => loadingScreen.remove(), 500);
+			}
+		}, 3000);
+	})();
+
+	/* Age Gate Functionality */
+	(function initAgeGate() {
+		const ageGate = document.getElementById('age-gate');
+		const yesBtn = document.getElementById('age-gate-yes');
+		const noBtn = document.getElementById('age-gate-no');
+		
+		if (!ageGate) return;
+		
+		const isVerified = sessionStorage.getItem('age-verified') === 'true';
+		
+		if (isVerified) {
+			ageGate.classList.add('hidden');
+			document.body.style.overflow = '';
+		} else {
+			document.body.style.overflow = 'hidden';
+		}
+		
+		yesBtn?.addEventListener('click', () => {
+			sessionStorage.setItem('age-verified', 'true');
+			ageGate.classList.add('hidden');
+			document.body.style.overflow = '';
+		});
+		
+		noBtn?.addEventListener('click', () => {
+			// Redirect or show a message
+			window.location.href = 'https://www.google.com';
+		});
+	})();
+</script>
